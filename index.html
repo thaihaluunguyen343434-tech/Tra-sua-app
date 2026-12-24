@@ -116,6 +116,48 @@ th{color:var(--muted);font-weight:600}
 /* ===== Hiển thị tối đa trên một màn hình cho mọi tab ===== */ body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column} header{flex:none} main{flex:1;min-height:0;width:100%;max-width:none;padding:8px 12px;display:flex;flex-direction:column;box-sizing:border-box} #view{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch} .card{padding:10px} .card.section,.section{margin-top:8px} table{font-size:13px} th,td{padding:5px 4px} .stats{gap:6px;margin-bottom:8px} .stat{padding:8px 10px} .stat b{font-size:16px;margin-top:2px} @media (orientation: landscape){ .stats{grid-template-columns:repeat(4,minmax(0,1fr))} header h1{font-size:14px} } @media (orientation: portrait){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
 /* ===== Cố định cỡ chữ, không phóng to khi dọc ===== */ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:15px} body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden} @media (orientation: portrait){ .pos .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px} .item{padding:8px} .item b{font-size:14px} .item small{font-size:11px} .price{font-size:14px} .chip{font-size:13px;padding:5px 9px} nav button{font-size:13px;padding:6px 10px} header h1{font-size:14px} }
 /* ===== Giao diện dọc thu nhỏ ===== */ @media (orientation: portrait){ header{zoom:.65} main{zoom:.65} } 
+
+/* ===== Giao diện kính mờ, chữ một màu theo tông ảnh nền ===== */
+:root{--t-ink:#141414;--t-ink2:#4a4a4a;--t-glass:rgba(255,255,255,.42);--t-glass-edge:rgba(255,255,255,.7);--t-glass-top:rgba(255,255,255,.95);--t-pill:rgba(255,255,255,.5);--t-on:rgba(255,255,255,.8);--t-shadow:0 14px 30px rgba(30,30,30,.18);--t-modal:rgba(255,255,255,.94)}
+body.tone-dark{--t-ink:#f5f1e6;--t-ink2:#d6d1c4;--t-glass:rgba(20,22,24,.42);--t-glass-edge:rgba(255,255,255,.2);--t-glass-top:rgba(255,255,255,.5);--t-pill:rgba(255,255,255,.12);--t-on:rgba(255,255,255,.24);--t-shadow:0 16px 34px rgba(0,0,0,.45);--t-modal:rgba(18,20,22,.92)}
+body{background:#f4f1ea!important;color:var(--t-ink)!important;text-shadow:none!important}
+header{background:var(--t-glass)!important;backdrop-filter:blur(10px) saturate(140%)!important;-webkit-backdrop-filter:blur(10px) saturate(140%)!important;border-bottom:1px solid var(--t-glass-edge)!important;box-shadow:var(--t-shadow)!important;color:var(--t-ink)!important;text-shadow:none!important}
+header h1{color:var(--t-ink)!important;text-shadow:none!important}
+nav button{background:var(--t-pill)!important;color:var(--t-ink)!important;border:1px solid var(--t-glass-edge)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+nav button.on{background:var(--t-on)!important;color:var(--t-ink)!important;font-weight:600!important}
+.card,.stat,.item{background:var(--t-glass)!important;backdrop-filter:blur(6px) saturate(130%)!important;-webkit-backdrop-filter:blur(6px) saturate(130%)!important;border:1px solid var(--t-glass-edge)!important;border-top:1px solid var(--t-glass-top)!important;border-radius:18px!important;box-shadow:var(--t-shadow),inset 0 1px 0 var(--t-glass-top)!important;color:var(--t-ink)!important}
+.pos section{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important}
+.sec-title,.card b,.stat b,.item b,.line b,.line span,.tag,td,th,label,p{color:var(--t-ink)!important;text-shadow:none!important}
+.muted,.item small,.stat span,.label{color:var(--t-ink2)!important}
+.price,.item .price{color:var(--t-ink)!important}
+input,select,textarea{background:var(--t-pill)!important;color:var(--t-ink)!important;border:1px solid var(--t-glass-edge)!important}
+input::placeholder,textarea::placeholder{color:var(--t-ink2)!important}
+select option{color:#141414}
+.chip{background:var(--t-pill)!important;color:var(--t-ink)!important;border:1px solid var(--t-glass-edge)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chip.on{background:var(--t-on)!important;color:var(--t-ink)!important;border-color:transparent!important;font-weight:600}
+.line{border-bottom:1px dashed var(--t-glass-edge)!important}
+table td,table th{border-bottom:1px solid var(--t-glass-edge)!important}
+.toast{background:var(--t-modal)!important;color:var(--t-ink)!important;border:1px solid var(--t-glass-edge)!important}
+#modal{background:rgba(0,0,0,.25)!important}
+#modal .card{background:var(--t-modal)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--t-ink)!important}
+#modal .card *{color:var(--t-ink)}
+
+/* ===== Mọi chữ theo một màu của tông nền (trừ chữ trên nút bấm) ===== */
+#view *:not(.btn):not(.btn *):not(input):not(select):not(option):not(textarea):not(.bad):not(.ok){color:var(--t-ink)!important;opacity:1!important}
+#view .muted,#view .item small,#view .stat span,#view .label{color:var(--t-ink)!important}
+header *:not(.btn){color:var(--t-ink)!important}
+select{color:var(--t-ink)!important;opacity:1!important;background:var(--t-pill)!important}
+.qty button{background:var(--t-pill)!important;color:var(--t-ink)!important;border:1px solid var(--t-glass-edge)!important;opacity:1!important}
+.sum,.sum *{opacity:1!important}
+
+/* ===== Chữ trong ô nhập và danh sách chọn cùng màu tông nền ===== */
+input,select,textarea{color:var(--t-ink)!important;-webkit-text-fill-color:var(--t-ink)!important;opacity:1!important;caret-color:var(--t-ink)!important}
+select option{color:#141414!important;-webkit-text-fill-color:#141414!important}
+body.tone-dark select option{color:#f5f1e6!important;-webkit-text-fill-color:#f5f1e6!important;background:#1a1d1f}
+
+/* ===== Bảng xác nhận là khối kính mờ ===== */
+#modal .card{background:rgba(255,255,255,.5)!important;backdrop-filter:blur(10px) saturate(130%)!important;-webkit-backdrop-filter:blur(10px) saturate(130%)!important;border:1px solid var(--t-glass-edge)!important;border-top:1px solid var(--t-glass-top)!important;border-radius:22px!important;box-shadow:0 18px 40px rgba(20,20,20,.25),inset 0 1px 0 var(--t-glass-top)!important}
+body.tone-dark #modal .card{background:rgba(20,22,24,.55)!important}
 </style>
 </head>
 <body>
@@ -696,6 +738,12 @@ function viewBackup(){ const snaps = getSnaps(); $('view').innerHTML = `
 <div class="card section"><p class="sec-title">Tải tệp sao lưu (.json)</p><p class="muted">Nếu không tải được tệp, ứng dụng sẽ hiện nội dung để sao chép vào Zalo hoặc ghi chú.</p><div class="row"><button class="btn" onclick="exportBackup()">Tải tệp sao lưu (.json)</button></div></div>
 <div class="card section"><p class="sec-title">Khôi phục từ tệp</p><p class="muted">Toàn bộ dữ liệu hiện có sẽ được thay thế.</p><div class="row"><input type="file" accept=".json,application/json" id="restoreFile" style="width:auto"></div><div class="row"><button class="btn danger" id="restoreBtn" onclick="restoreBackup()">Khôi phục từ tệp</button></div></div>`; }
 applyBg(); applyShopName();
+
+/* ===== Tự nhận tông ảnh nền: chữ đen khi nền sáng, trắng ngà khi nền tối ===== */
+function applyBg(){ const d = localStorage.getItem('nguyen-pos-bg'); const tone = localStorage.getItem('nguyen-pos-bg-tone') || 'light'; let st = document.getElementById('bgstyle'); if (!st) { st = document.createElement('style'); st.id = 'bgstyle'; document.head.appendChild(st); } st.textContent = d ? 'body{background-image:url(' + d + ')!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}' : ''; const dark = !!d && tone === 'dark'; document.body.classList.toggle('tone-dark', dark); document.body.classList.toggle('tone-light', !dark); }
+function setBgFromFile(f){ if (!f) return; const url = URL.createObjectURL(f); const img = new Image(); img.onload = () => { const r = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); let tone = 'light'; try { const sm = document.createElement('canvas'); sm.width = 24; sm.height = 24; const sctx = sm.getContext('2d'); sctx.drawImage(c, 0, 0, 24, 24); const px = sctx.getImageData(0, 0, 24, 24).data; let sum = 0, n = 0; for (let i = 0; i < px.length; i += 4) { sum += 0.2126 * px[i] + 0.7152 * px[i+1] + 0.0722 * px[i+2]; n++; } tone = (sum / n) < 140 ? 'dark' : 'light'; } catch(e) {} const data = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); try { localStorage.setItem('nguyen-pos-bg', data); localStorage.setItem('nguyen-pos-bg-tone', tone); applyBg(); toast('Đã đổi ảnh nền, chữ ' + (tone === 'dark' ? 'trắng ngà' : 'đen') + '.'); } catch(e) { toast('Ảnh quá lớn, hãy chọn ảnh khác.'); } }; img.onerror = () => { URL.revokeObjectURL(url); toast('Không đọc được ảnh này.'); }; img.src = url; }
+function resetBg(){ localStorage.removeItem('nguyen-pos-bg'); localStorage.removeItem('nguyen-pos-bg-tone'); applyBg(); toast('Đã khôi phục nền mặc định (trắng ngà, chữ đen).'); }
+applyBg();
 </script>
 </body>
 </html>
