@@ -158,6 +158,22 @@ body.tone-dark select option{color:#f5f1e6!important;-webkit-text-fill-color:#f5
 /* ===== Bảng xác nhận là khối kính mờ ===== */
 #modal .card{background:rgba(255,255,255,.5)!important;backdrop-filter:blur(10px) saturate(130%)!important;-webkit-backdrop-filter:blur(10px) saturate(130%)!important;border:1px solid var(--t-glass-edge)!important;border-top:1px solid var(--t-glass-top)!important;border-radius:22px!important;box-shadow:0 18px 40px rgba(20,20,20,.25),inset 0 1px 0 var(--t-glass-top)!important}
 body.tone-dark #modal .card{background:rgba(20,22,24,.55)!important}
+
+/* ===== Chỉ bảng hiện lên có hiệu ứng kính, nền màn hình giữ nguyên ===== */
+#modal,#modal:has(.card){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#modal .card,#modal .card[style]{background:rgba(255,255,255,.5)!important;backdrop-filter:blur(10px) saturate(130%)!important;-webkit-backdrop-filter:blur(10px) saturate(130%)!important}
+body.tone-dark #modal .card,body.tone-dark #modal .card[style]{background:rgba(20,22,24,.55)!important}
+
+/* ===== Chữ trong bảng chi tiết đổi theo tông nền ===== */
+body.tone-dark #modal .card[style*='max-height:85vh'],body.tone-dark #modal .card[style*='max-height:85vh'] *:not(.btn){color:var(--t-ink)!important}
+body.tone-dark #modal .card[style*='max-height:85vh'] .price{color:#b8e27a!important}
+body.tone-light #modal .card[style*='max-height:85vh'],body.tone-light #modal .card[style*='max-height:85vh'] *:not(.btn){color:#141414!important}
+
+/* ===== Khung tùy chỉnh (màu, độ mờ) ===== */
+.tune-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--t-glass-edge)}
+.tune-row input[type=range]{flex:1;max-width:55%}
+.tune-row input[type=color]{width:44px;height:30px;border:none;background:none;padding:0}
+.tune-row select{max-width:55%}
 </style>
 </head>
 <body>
@@ -744,6 +760,73 @@ function applyBg(){ const d = localStorage.getItem('nguyen-pos-bg'); const tone 
 function setBgFromFile(f){ if (!f) return; const url = URL.createObjectURL(f); const img = new Image(); img.onload = () => { const r = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); let tone = 'light'; try { const sm = document.createElement('canvas'); sm.width = 24; sm.height = 24; const sctx = sm.getContext('2d'); sctx.drawImage(c, 0, 0, 24, 24); const px = sctx.getImageData(0, 0, 24, 24).data; let sum = 0, n = 0; for (let i = 0; i < px.length; i += 4) { sum += 0.2126 * px[i] + 0.7152 * px[i+1] + 0.0722 * px[i+2]; n++; } tone = (sum / n) < 140 ? 'dark' : 'light'; } catch(e) {} const data = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); try { localStorage.setItem('nguyen-pos-bg', data); localStorage.setItem('nguyen-pos-bg-tone', tone); applyBg(); toast('Đã đổi ảnh nền, chữ ' + (tone === 'dark' ? 'trắng ngà' : 'đen') + '.'); } catch(e) { toast('Ảnh quá lớn, hãy chọn ảnh khác.'); } }; img.onerror = () => { URL.revokeObjectURL(url); toast('Không đọc được ảnh này.'); }; img.src = url; }
 function resetBg(){ localStorage.removeItem('nguyen-pos-bg'); localStorage.removeItem('nguyen-pos-bg-tone'); applyBg(); toast('Đã khôi phục nền mặc định (trắng ngà, chữ đen).'); }
 applyBg();
+
+/* ===== Công nợ: chốt xóa khoản đã thanh toán xong (chỉ giữ tên và ngày trả) ===== */
+function paidDebtList(){ const { debts, rem } = debtAlloc(); return debts.filter(o => !o.closed && rem[o.id] <= 0.5).map(o => { const pays = allPayments().filter(p => p.orderId === o.id); const last = pays.length ? pays.reduce((a,p) => a.time > p.time ? a : p) : null; return Object.assign({}, o, { lastPay: last }); }); }
+function closedDebtList(){ return S.orders.filter(o => o.status === 'active' && o.pay === DEBT && o.closed).sort((a,b) => (a.closedAt || '') < (b.closedAt || '') ? 1 : -1); }
+function askChotDebt(id){ const o = S.orders.find(x => x.id === id); if (!o) return; openModal(`<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Chốt xóa công nợ?</p><div class="line"><span>Khách</span><b>${esc(o.cust || '')}</b></div><div class="line"><span>Đơn</span><b>${o.id}</b></div><div class="line"><span>Tổng đã thanh toán</span><b>${fmt(o.total)}</b></div><div class="muted">Sau khi chốt, khoản này chỉ còn tên khách và ngày trả, không hiện chi tiết đơn nữa.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="confirmChotDebt('${o.id}')">Xác nhận chốt</button></div></div>`); }
+function confirmChotDebt(id){ closeModal(); const o = S.orders.find(x => x.id === id); if (!o) return; o.closed = true; o.closedAt = new Date().toISOString(); save(); toast('Đã chốt công nợ ' + (o.cust || o.id) + '.'); viewDebt(); }
+function viewDebt(){
+  const list = debtList();
+  const total = list.reduce((a,o) => a + o.remain, 0);
+  const over = list.filter(o => daysSince(o.time) >= DEBT_DAYS).length;
+  const byCust = {};
+  list.forEach(o => { const k = o.cust || 'Khách chưa ghi tên'; byCust[k] = byCust[k] || {n:0, t:0, days:0}; byCust[k].n++; byCust[k].t += o.remain; byCust[k].days = Math.max(byCust[k].days, daysSince(o.time)); });
+  const custRows = Object.entries(byCust).sort((a,b) => b[1].days - a[1].days).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${fmt(v.t)}</td><td class="num ${v.days >= DEBT_DAYS ? 'bad' : ''}">${v.days} ngày</td></tr>`).join('');
+  const cards = list.map(o => { const dd = daysSince(o.time); const late = dd >= DEBT_DAYS; const uKey = 'undo-' + o.id; return `<div class="card section" style="${late ? 'border-left:4px solid var(--bad)' : ''}"><div class="line" style="border:0"><b>${esc(o.cust || 'Khách chưa ghi tên')}</b><span class="tag ${late ? 'bad' : ''}">${late ? 'Quá hạn' : 'Chưa đến hạn'} · ${dd} ngày</span></div><div class="muted">${o.id} · ${hm(o.time)} · ${new Date(o.time).toLocaleDateString('vi-VN')}</div><div class="muted">${o.items.map(i => `${esc(i.name)} ×${i.qty}`).join(' · ')}</div><div class="line" style="border:0"><span>Còn nợ <b>${fmt(o.remain)}</b> <span class="muted">/ ${fmt(o.total)}</span></span></div><div class="row" style="margin:6px 0 0"><span class="muted">Thu nợ:</span>${CASH.map(c => `<button class="btn ghost" onclick="askConfirmPay('${o.id}','${c}')">${c}</button>`).join('')}</div></div>`; }).join('');
+  const paid = paidDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || 'Khách chưa ghi tên')}</b> · ${o.id} · ${o.lastPay ? new Date(o.lastPay.time).toLocaleDateString('vi-VN') : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(o.total)}</b><button class="btn" onclick="askChotDebt('${o.id}')">Chốt xóa công nợ</button></span></div>`).join('');
+  const closed = closedDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || '')}</b></span><span>${new Date(o.closedAt || o.time).toLocaleDateString('vi-VN')} · ${fmt(o.total)}</span></div>`).join('') || '<div class="muted">Chưa có khoản nào được chốt.</div>';
+  const pays = allPayments().slice().sort((a,b) => a.time < b.time ? 1 : -1);
+  const hist = pays.slice(0, 30).map(p => `<div class="line"><span>${new Date(p.time).toLocaleDateString('vi-VN')} ${hm(p.time)} · <b>${esc(p.cust || '')}</b> · ${esc(p.method)}${p.orderId ? ' · ' + p.orderId : ''}</span><span><b class="price">${fmt(p.amount)}</b> <button class="btn ghost" onclick="openUndoPayment('${p.id}')">Thu hồi</button></span></div>`).join('') || '<div class="muted">Chưa có khoản thu nợ nào.</div>';
+  $('view').innerHTML = `<div class="stats"><div class="stat"><span>Tổng nợ chưa thu</span><b class="price">${fmt(total)}</b></div><div class="stat"><span>Số đơn còn nợ</span><b>${list.length}</b></div><div class="stat"><span>Quá hạn (từ ${DEBT_DAYS} ngày)</span><b class="bad">${over}</b></div></div>${list.length ? `<div class="card"><p class="sec-title">Nhắc thanh toán theo khách</p><div style="overflow-x:auto"><table><thead><tr><th>Khách</th><th class="num">Số đơn</th><th class="num">Tổng nợ</th><th class="num">Lâu nhất</th></tr></thead><tbody>${custRows}</tbody></table></div></div>${cards}` : '<p class="muted">Không có khoản nợ nào đang chờ thu.</p>'}<div class="card section"><p class="sec-title">Đã thanh toán xong, chờ chốt</p>${paid || '<div class="muted">Chưa có khoản nào thanh toán xong.</div>'}</div><div class="card section"><p class="sec-title">Đã chốt (chỉ còn tên và ngày trả)</p>${closed}</div><div class="card section"><p class="sec-title">Lịch sử thu nợ (có thể thu hồi)</p>${hist}</div>`;
+}
+
+/* ===== Tùy chỉnh giao diện: màu, độ trong suốt, độ mờ ===== */
+const THEME_KEY = 'nguyen-pos-theme';
+const FX_KEY = 'nguyen-pos-fx';
+const TH_DEFAULT = {glassColor:'#ffffff',glassAlpha:50,glassBlur:6,edgeColor:'#ffffff',headerColor:'#ffffff',headerAlpha:40,headerBlur:10,tabColor:'#ffffff',tabAlpha:50,btnColor:''};
+let TH = Object.assign({}, TH_DEFAULT, JSON.parse(localStorage.getItem(THEME_KEY) || '{}'));
+function hexA(hex, a){ const h = (hex || '#ffffff').replace('#',''); const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16); return 'rgba(' + r + ',' + g + ',' + b + ',' + (a/100) + ')'; }
+function applyTheme(){ let st = document.getElementById('ustyle'); if (!st) { st = document.createElement('style'); st.id = 'ustyle'; document.head.appendChild(st); } let css = '.card,.stat,.item{background:' + hexA(TH.glassColor, TH.glassAlpha) + '!important;backdrop-filter:blur(' + TH.glassBlur + 'px)!important;-webkit-backdrop-filter:blur(' + TH.glassBlur + 'px)!important;border-color:' + hexA(TH.edgeColor, 70) + '!important}'; css += 'header{background:' + hexA(TH.headerColor, TH.headerAlpha) + '!important;backdrop-filter:blur(' + TH.headerBlur + 'px)!important;-webkit-backdrop-filter:blur(' + TH.headerBlur + 'px)!important}'; css += 'nav button{background:' + hexA(TH.tabColor, TH.tabAlpha) + '!important}'; if (TH.btnColor) css += '.btn{background:' + TH.btnColor + '!important}'; st.textContent = css; }
+function setTh(k, v){ TH[k] = (k.endsWith('Alpha') || k.endsWith('Blur')) ? Number(v) : v; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); }
+function resetTheme(){ TH = Object.assign({}, TH_DEFAULT); localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã khôi phục màu và độ mờ mặc định.'); }
+function clearBtnColor(){ TH.btnColor = ''; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã trả màu nút về mặc định.'); }
+
+/* ===== Hiệu ứng khi thanh toán thành công ===== */
+let FX = Object.assign({type:'fireworks', size:'medium', duration:3}, JSON.parse(localStorage.getItem(FX_KEY) || '{}'));
+function setFx(k, v){ FX[k] = (k === 'duration') ? Number(v) : v; localStorage.setItem(FX_KEY, JSON.stringify(FX)); }
+function runFx(){ const type = FX.type; if (type === 'none') return; const sc = ({small:.6, medium:1, large:1.6})[FX.size] || 1; const dur = (Number(FX.duration) || 3) * 1000; const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:8'; document.body.appendChild(cv); const dpr = window.devicePixelRatio || 1; const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); const parts = []; const cols = ['#ffd54a','#ff6b6b','#6bd3ff','#8bff9e','#ff9ef0','#ffffff']; const rnd = (a,b) => a + Math.random() * (b - a); const pick = () => cols[Math.floor(Math.random() * cols.length)]; const t0 = performance.now(); let n = 0;
+  function burst(x, y, count, spd, col){ for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, sp = rnd(.5, 1) * spd * sc; parts.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:rnd(60,100), max:100, col:col, r:rnd(1.5,2.6)*sc, g:.05}); } }
+  function step(now){ const el = now - t0; ctx.clearRect(0, 0, W, H); n++;
+    if (el < dur) {
+      if (type === 'fireworks' && n % 25 === 0) burst(rnd(W*.15, W*.85), rnd(H*.15, H*.45), 40, 4, pick());
+      if (type === 'sparkle' && n % 12 === 0) burst(rnd(W*.2, W*.8), rnd(H*.2, H*.6), 16, 2.5, '#fff6c2');
+      if (type === 'confetti' && n % 3 === 0) parts.push({x:rnd(0,W), y:-10, vx:rnd(-.6,.6), vy:rnd(1,2.5)*sc, life:400, max:400, col:pick(), r:rnd(2,4)*sc, g:0, rect:true});
+      if (type === 'snow' && n % 4 === 0) parts.push({x:rnd(0,W), y:-6, vx:rnd(-.3,.3), vy:rnd(.6,1.4)*sc, life:600, max:600, col:'#ffffff', r:rnd(1.5,3)*sc, g:0});
+      if (type === 'bubble' && n % 6 === 0) parts.push({x:rnd(0,W), y:H+10, vx:rnd(-.2,.2), vy:-rnd(1,2.2)*sc, life:500, max:500, col:'rgba(180,230,255,.85)', r:rnd(4,9)*sc, g:0, ring:true});
+    }
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx; p.y += p.vy; if (p.g) { p.vy += p.g * sc; p.vx *= .98; p.vy *= .98; } p.life--; if (p.life <= 0 || p.y > H + 20) { parts.splice(i, 1); continue; } ctx.globalAlpha = Math.max(p.life / p.max, 0); ctx.fillStyle = p.col; ctx.strokeStyle = p.col; ctx.beginPath(); if (p.ring) { ctx.lineWidth = 1.2; ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.stroke(); } else if (p.rect) { ctx.fillRect(p.x, p.y, p.r*1.6, p.r); } else { ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); } }
+    ctx.globalAlpha = 1;
+    if (el < dur || parts.length) requestAnimationFrame(step); else cv.remove(); }
+  requestAnimationFrame(step); }
+if (typeof doCheckout === 'function') { const __dc = doCheckout; doCheckout = function(){ const b = S.orders.length; __dc(); if (S.orders.length > b) runFx(); }; }
+if (typeof confirmPay === 'function') { const __cp = confirmPay; confirmPay = function(){ const b = (S.payments || []).length; __cp(); if ((S.payments || []).length > b) runFx(); }; }
+if (typeof markPaid === 'function') { const __mp = markPaid; markPaid = function(id, m){ const b = (S.payments || []).length; __mp(id, m); if ((S.payments || []).length > b) runFx(); }; }
+
+/* ===== Mục tùy chỉnh trong Cài đặt ===== */
+function tuneRow(label, control){ return '<div class="tune-row"><span>' + label + '</span>' + control + '</div>'; }
+function rangeCtl(k, min, max, val){ return '<input type="range" min="' + min + '" max="' + max + '" value="' + val + '" oninput="setTh(\'' + k + '\',this.value)">'; }
+function colorCtl(k, val){ return '<input type="color" value="' + val + '" oninput="setTh(\'' + k + '\',this.value)">'; }
+function fxRange(val){ return '<input type="range" min="1" max="8" value="' + val + '" oninput="setFx(\'duration\',this.value)">'; }
+function tuneHTML(){ const sel = (opts, cur, key) => '<select onchange="setFx(\'' + key + '\',this.value)">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  return '<div class="card section"><p class="sec-title">Khối kính</p>' + tuneRow('Màu nền', colorCtl('glassColor', TH.glassColor)) + tuneRow('Độ trong suốt (%)', rangeCtl('glassAlpha', 0, 100, TH.glassAlpha)) + tuneRow('Độ mờ (px)', rangeCtl('glassBlur', 0, 20, TH.glassBlur)) + tuneRow('Màu viền', colorCtl('edgeColor', TH.edgeColor)) + '</div>' +
+    '<div class="card section"><p class="sec-title">Thanh tiêu đề và tab</p>' + tuneRow('Màu nền tiêu đề', colorCtl('headerColor', TH.headerColor)) + tuneRow('Trong suốt tiêu đề (%)', rangeCtl('headerAlpha', 0, 100, TH.headerAlpha)) + tuneRow('Mờ tiêu đề (px)', rangeCtl('headerBlur', 0, 20, TH.headerBlur)) + tuneRow('Màu nền tab', colorCtl('tabColor', TH.tabColor)) + tuneRow('Trong suốt tab (%)', rangeCtl('tabAlpha', 0, 100, TH.tabAlpha)) + '</div>' +
+    '<div class="card section"><p class="sec-title">Nút bấm</p>' + tuneRow('Màu nút chính', colorCtl('btnColor', TH.btnColor || '#2f7a4a')) + '<div class="row" style="margin-top:6px"><button class="btn ghost" onclick="clearBtnColor()">Trả màu nút về mặc định</button><button class="btn ghost" onclick="resetTheme()">Khôi phục mặc định khối và tab</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Hiệu ứng khi thanh toán thành công</p>' + tuneRow('Kiểu hiệu ứng', sel([['fireworks','Pháo hoa'],['sparkle','Sao lấp lánh'],['confetti','Giấy màu rơi'],['snow','Tuyết rơi'],['bubble','Bong bóng'],['none','Không có']], FX.type, 'type')) + tuneRow('Kích thước', sel([['small','Nhỏ'],['medium','Vừa'],['large','Lớn']], FX.size, 'size')) + tuneRow('Thời gian (giây)', fxRange(FX.duration)) + '<div class="row" style="margin-top:8px"><button class="btn" onclick="runFx()">Xem thử hiệu ứng</button></div></div>';
+}
+const __viewBackupBase = viewBackup;
+viewBackup = function(){ __viewBackupBase(); $('view').insertAdjacentHTML('beforeend', tuneHTML()); };
+applyTheme();
 </script>
 </body>
 </html>
