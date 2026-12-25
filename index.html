@@ -1308,6 +1308,38 @@ function neonRule(on, color, glow, kind){
   const sh = '0 0 ' + Math.round(g*0.3) + 'px ' + hot + ', 0 0 ' + g + 'px ' + mid + ', 0 0 ' + Math.round(g*2) + 'px ' + soft + ', 0 0 ' + Math.round(g*3.2) + 'px ' + faint + ', inset 0 0 ' + Math.round(g*0.7) + 'px ' + faint + ', inset 0 1px 0 rgba(255,255,255,.25), 0 ' + Math.round(g*0.45) + 'px ' + Math.round(g*1.4) + 'px rgba(0,0,0,.35)';
   return 'border:2px solid ' + c + '!important;box-shadow:' + sh + '!important;';
 }
+
+/* ===== Bán hàng, tab Tất cả: món theo đúng thứ tự nhóm, cho chỉnh vị trí nhóm và món ===== */
+function posToggleSort(){ S.ui.sortMode = !S.ui.sortMode; save(); renderGrid(); }
+function posMoveItem(i, d){ const g = MENU[i].g; const idx = MENU.map((m,k) => m.g === g ? k : -1).filter(k => k >= 0); const np = idx.indexOf(i) + d; if (np < 0 || np >= idx.length) return; const j = idx[np]; const t = MENU[i]; MENU[i] = MENU[j]; MENU[j] = t; renumberAll(); save(); renderGrid(); }
+function posMoveGroup(gi, d){ const ni = gi + d; if (ni < 0 || ni >= GROUPS.length) return; const t = GROUPS[gi]; GROUPS[gi] = GROUPS[ni]; GROUPS[ni] = t; sortMenu(); renumberAll(); save(); renderChips(); renderGrid(); }
+function renderGrid(){
+  const grid = $('grid'); if (!grid) return;
+  const q = S.ui.q.trim().toLowerCase(); const t = { cart: S.cart };
+  const all = S.ui.group === 'Tất cả' && !q;
+  const match = m => !m.off && (S.ui.group === 'Tất cả' || m.g === S.ui.group) && (!q || m.n.toLowerCase().includes(q) || m.c.toLowerCase().includes(q));
+  if (all && S.ui.sortMode) {
+    let html = '<div style="grid-column:1/-1"><button class="btn" onclick="posToggleSort()">Xong sắp xếp</button></div>';
+    GROUPS.forEach((g, gi) => {
+      html += '<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-weight:700;font-size:17px"><span>' + esc(g) + '</span><span class="row" style="margin:0"><button class="btn ghost" onclick="posMoveGroup(' + gi + ',-1)">↑</button><button class="btn ghost" onclick="posMoveGroup(' + gi + ',1)">↓</button></span></div>';
+      MENU.filter(m => m.g === g).forEach(m => {
+        const k = MENU.indexOf(m);
+        html += '<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div><small>' + m.c + '</small><b>' + esc(m.n) + '</b><span class="price">' + fmt(m.p) + '</span></div><span class="row" style="margin:0;flex-direction:column"><button class="btn ghost" onclick="posMoveItem(' + k + ',-1)">↑</button><button class="btn ghost" onclick="posMoveItem(' + k + ',1)">↓</button></span></div>';
+      });
+    });
+    grid.innerHTML = html; return;
+  }
+  let html = all ? '<div style="grid-column:1/-1"><button class="btn ghost" onclick="posToggleSort()">Sắp xếp vị trí nhóm và món</button></div>' : '';
+  html += MENU.filter(match).map(m => {
+    const picked = t.cart.some(i => i.code === m.c);
+    return '<button class="item grp-' + (GROUPS.indexOf(m.g) + 1) + ' ' + (picked ? 'picked' : '') + '" onclick="addItem(\'' + m.c + '\')"><small>' + m.c + ' · ' + esc(m.g) + '</small><b>' + esc(m.n) + '</b><span class="price">' + fmt(m.p) + '</span></button>';
+  }).join('') || '<div class="muted">Không có món phù hợp.</div>';
+  grid.innerHTML = html;
+}
+const __addItemNewBase = addItemNew;
+addItemNew = function(){ __addItemNewBase(); sortMenu(); renumberAll(); save(); if (S.ui.tab === 'menu') viewMenu(); if ($('grid')) renderGrid(); };
+const __editItemBase = editItem;
+editItem = function(i, k, v){ __editItemBase(i, k, v); if (k === 'g') { sortMenu(); renumberAll(); save(); if (S.ui.tab === 'menu') viewMenu(); if ($('grid')) renderGrid(); } };
 </script>
 </body>
 </html>
