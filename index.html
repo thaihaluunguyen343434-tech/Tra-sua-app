@@ -1048,6 +1048,41 @@ function resetLogo(){ localStorage.removeItem('nguyen-pos-logo'); applyLogo(); t
 const __viewBackupLogo = viewBackup;
 viewBackup = function(){ __viewBackupLogo(); $('view').insertAdjacentHTML('beforeend', `<div class="card section"><p class="sec-title">Logo quán</p><p class="muted">Chọn ảnh, ảnh sẽ tự canh giữa thành hình vuông và hiện trước tên quán. Không chọn thì hiện tên quán như cũ.</p><div class="row"><input type="file" accept="image/*" onchange="setLogoFromFile(this.files[0])" style="width:auto"></div><div class="row"><button class="btn ghost" onclick="resetLogo()">Bỏ logo</button></div></div>`); };
 applyLogo();
+
+/* ===== Công nợ: thêm đơn nợ nhập tay (chọn ngày, khách, món) ===== */
+function dnDraft(){ if (!S.ui.dnDraft) S.ui.dnDraft = { date: TODAY(), cust: '', items: [] }; return S.ui.dnDraft; }
+function dnSync(){ const d = dnDraft(); const de = document.getElementById('dnDate'), cu = document.getElementById('dnCust'); if (de && de.value) d.date = de.value; if (cu) d.cust = cu.value; save(); }
+function dnTotal(){ return dnDraft().items.reduce((a,i) => { const m = MENU.find(x => x.c === i.code); return a + (m ? m.p * i.qty : 0); }, 0); }
+function dnRender(){ const box = document.getElementById('debtNewForm'); if (box) box.innerHTML = debtNewHTML(); }
+function debtNewHTML(){
+  const d = dnDraft();
+  const rows = d.items.map((it, i) => { const m = MENU.find(x => x.c === it.code) || {n: it.code, p: 0}; return `<div class="line"><span style="flex:1"><b>${esc(m.n)}</b> <span class="muted">${fmt(m.p)}</span></span><span class="qty"><button onclick="dnQty(${i},-1)">−</button><span>${it.qty}</span><button onclick="dnQty(${i},1)">+</button></span><button class="btn ghost" onclick="dnDel(${i})">Bỏ</button></div>`; }).join('') || '<div class="muted">Chưa có món nào.</div>';
+  const pick = `<select id="dnPick" style="flex:1">${MENU.filter(m => !m.off).map(m => `<option value="${m.c}">${m.c} · ${esc(m.n)} · ${fmt(m.p)}</option>`).join('')}</select>`;
+  return `<div class="card section"><p class="sec-title">Thêm đơn nợ</p>
+    <p class="label">Ngày mua</p><input id="dnDate" type="date" value="${d.date}" onchange="dnSync()">
+    <p class="label" style="margin-top:8px">Tên khách</p><input id="dnCust" value="${esc(d.cust)}" placeholder="Nhập tên khách" oninput="dnSync()">
+    <p class="label" style="margin-top:8px">Món</p>${rows}
+    <div class="row" style="margin-top:8px">${pick}<button class="btn ghost" onclick="dnAdd()">Thêm món</button></div>
+    <div class="line" style="margin-top:8px"><b>Tổng cộng</b><b class="price">${fmt(dnTotal())}</b></div>
+    <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn ghost" onclick="dnReset()">Xóa nháp</button><button class="btn" onclick="askSaveNewDebt()">Lưu đơn nợ</button></div></div>`;
+}
+function dnAdd(){ dnSync(); const code = document.getElementById('dnPick').value; const ex = dnDraft().items.find(i => i.code === code); if (ex) ex.qty += 1; else dnDraft().items.push({code: code, qty: 1}); save(); dnRender(); }
+function dnQty(i, d){ dnSync(); const it = dnDraft().items[i]; if (!it) return; it.qty += d; if (it.qty <= 0) dnDraft().items.splice(i, 1); save(); dnRender(); }
+function dnDel(i){ dnSync(); dnDraft().items.splice(i, 1); save(); dnRender(); }
+function dnReset(){ S.ui.dnDraft = null; save(); dnRender(); toast('Đã xóa nháp đơn nợ.'); }
+function askSaveNewDebt(){ dnSync(); const d = dnDraft(); if (!d.cust.trim()) return toast('Vui lòng nhập tên khách.'); if (!d.items.length) return toast('Vui lòng chọn ít nhất 1 món.'); openModal(`<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Lưu đơn nợ mới?</p><div class="line"><span>Khách</span><b>${esc(d.cust.trim())}</b></div><div class="line"><span>Ngày mua</span><b>${d.date.split('-').reverse().join('/')}</b></div><div class="line"><span>Số món</span><b>${d.items.reduce((a,i) => a + i.qty, 0)}</b></div><div class="line"><span>Tổng cộng</span><b class="price">${fmt(dnTotal())}</b></div><div class="muted" style="margin-top:8px">Đơn sẽ vào công nợ, và được cộng vào doanh thu, số ly và thống kê của ngày đã chọn.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="confirmSaveNewDebt()">Xác nhận lưu</button></div></div>`); }
+function confirmSaveNewDebt(){
+  closeModal(); const d = dnDraft(); const dk = d.date.replace(/-/g,''); const prefix = 'DH' + dk;
+  const seq = S.orders.filter(o => o.id.startsWith(prefix)).length + 1;
+  const now = new Date(); const isToday = d.date === TODAY();
+  const when = isToday ? now.toISOString() : new Date(d.date + 'T12:00:00').toISOString();
+  const items = d.items.map(i => { const m = MENU.find(x => x.c === i.code); return {code: m.c, name: m.n, price: m.p, qty: i.qty}; });
+  const sub = items.reduce((a,i) => a + i.price * i.qty, 0);
+  S.orders.push({ id: prefix + '-' + String(seq).padStart(3,'0'), time: when, loc: 'Nhập tay', items: items, pct: 0, sub: sub, disc: 0, total: sub, pay: DEBT, note: 'Đơn nợ nhập tay', status: 'active', cust: d.cust.trim(), paid: false, paidAt: null, paidMethod: null });
+  S.ui.dnDraft = null; save(); toast('Đã thêm đơn nợ ' + d.cust.trim() + '.'); viewDebt();
+}
+const __viewDebtNew = viewDebt;
+viewDebt = function(){ __viewDebtNew(); $('view').insertAdjacentHTML('afterbegin', '<div id="debtNewForm">' + debtNewHTML() + '</div>'); };
 </script>
 </body>
 </html>
