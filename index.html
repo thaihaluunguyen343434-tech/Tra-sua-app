@@ -1228,6 +1228,86 @@ function shapeHTML(){
     '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShape()">Khôi phục tất cả hình dạng mặc định</button></div>';
 }
 applyShape();
+
+/* ===== Viền neon tỏa sáng cho tab, nhãn và tiêu đề; rút gọn kiểu nền tiêu đề ===== */
+const SH3_DEFAULT = {tabShape:'pill', tabStyle:'glass', tabRadius:999, tabNeonOn:false, tabNeonColor:'#00e5ff', tabNeonGlow:12, chipShape:'pill', chipStyle:'glass', chipRadius:999, chipNeonOn:false, chipNeonColor:'#00e5ff', chipNeonGlow:12, headerShape:'flat', headerStyle:'glass', headerNeonOn:false, headerNeonColor:'#00e5ff', headerNeonGlow:16};
+SH = Object.assign({}, SH3_DEFAULT, SH);
+const SH_PARTS2 = {tabs:['tabShape','tabStyle','tabRadius','tabNeonOn','tabNeonColor','tabNeonGlow'], chips:['chipShape','chipStyle','chipRadius','chipNeonOn','chipNeonColor','chipNeonGlow'], header:['headerShape','headerStyle','headerNeonOn','headerNeonColor','headerNeonGlow']};
+function setShape(k, v){
+  if (k.endsWith('NeonOn')) SH[k] = (v === '1' || v === true); else if (k.endsWith('Glow') || k === 'tabRadius' || k === 'chipRadius') SH[k] = Number(v); else SH[k] = v;
+  const map = {pill:999, round:14, square:0};
+  if (k === 'tabShape' && map[v] !== undefined) SH.tabRadius = map[v];
+  if (k === 'chipShape' && map[v] !== undefined) SH.chipRadius = map[v];
+  localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape();
+  if (/Shape$|Style$|NeonOn$/.test(k)) viewBackup();
+}
+function resetShapePart(part){ (SH_PARTS2[part] || []).forEach(k => { SH[k] = SH3_DEFAULT[k]; }); localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); viewBackup(); toast('Đã khôi phục mặc định cho ' + ({tabs:'tab chức năng', chips:'nhãn mang đi và nhóm món', header:'thanh tiêu đề'})[part] + '.'); }
+function resetShape(){ SH = Object.assign({}, SH3_DEFAULT); localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); viewBackup(); toast('Đã khôi phục tất cả hình dạng mặc định.'); }
+function neonRule(on, color, glow, kind){ if (!on) return ''; const c = color || '#00e5ff'; const g = Number(glow) || 12; const a = hexA(c, 85), b = hexA(c, 45); if (kind === 'chipOn') return 'border:2px solid ' + c + '!important;box-shadow:0 0 ' + g + 'px ' + a + ',0 0 ' + (g*2) + 'px ' + b + ',inset 0 0 ' + Math.round(g/2) + 'px ' + hexA(c, 35) + '!important;'; if (kind === 'header') return 'border-bottom:2px solid ' + c + '!important;box-shadow:0 0 ' + g + 'px ' + a + ',0 ' + Math.round(g/2) + 'px ' + (g*2) + 'px ' + b + '!important;'; return 'border:2px solid ' + c + '!important;box-shadow:0 0 ' + g + 'px ' + a + ',0 0 ' + (g*2) + 'px ' + b + '!important;'; }
+function applyShape(){
+  let st = document.getElementById('shapestyle'); if (!st) { st = document.createElement('style'); st.id = 'shapestyle'; document.head.appendChild(st); }
+  const headerShapes = {
+    flat: 'border-radius:0!important;margin:0!important;', bottom: 'border-radius:0 0 28px 28px!important;margin:0!important;', wave: 'border-radius:0 0 50% 50% / 0 0 26px 26px!important;margin:0!important;',
+    card: 'border-radius:24px!important;margin:8px!important;border:1px solid var(--t-glass-edge)!important;', arch: 'border-radius:0 0 60px 60px / 0 0 34px 34px!important;margin:0!important;',
+    pill: 'border-radius:999px!important;margin:8px 10px!important;border:1px solid var(--t-glass-edge)!important;', ticket: 'border-radius:14px!important;margin:8px!important;border:1px dashed var(--t-glass-edge)!important;',
+    slant: 'clip-path:polygon(0 0,100% 0,100% 82%,0 100%)!important;border-radius:0!important;margin:0!important;', tab: 'border-radius:0 0 18px 18px!important;margin:0 8px!important;border:1px solid var(--t-glass-edge)!important;border-top:none!important;',
+    frame: 'border-radius:22px!important;margin:6px!important;outline:2px solid var(--t-ink)!important;outline-offset:-6px!important;', notch: 'border-radius:0 0 22px 22px!important;margin:0!important;box-shadow:0 10px 0 -4px var(--t-glass)!important;',
+    leaf: 'border-radius:0 28px 0 28px!important;margin:6px 8px!important;border:1px solid var(--t-glass-edge)!important;', hex: 'clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)!important;border-radius:0!important;margin:0 6px!important;',
+    scallop: 'border-radius:0 0 24px 24px!important;margin:0!important;-webkit-mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;',
+    dual: 'border-radius:0!important;margin:0!important;border-bottom:4px double var(--t-ink)!important;', bubble: 'border-radius:30px 30px 30px 30px / 40px 40px 14px 14px!important;margin:8px 12px!important;border:1px solid var(--t-glass-edge)!important;',
+    cut: 'clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%)!important;border-radius:0!important;margin:0!important;'
+  };
+  const headerStyles = {
+    glass: '', solid: 'background:var(--t-modal)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;',
+    transparent: 'background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;'
+  };
+  const tabCss = 'border-radius:' + SH.tabRadius + 'px!important;' + (getTabStyles()[SH.tabStyle] || getTabStyles().glass);
+  const chipCss = 'border-radius:' + SH.chipRadius + 'px!important;' + (getTabStyles()[SH.chipStyle] || getTabStyles().glass) + '';
+  const headerCss = (headerShapes[SH.headerShape] || '') + (headerStyles[SH.headerStyle] || '') + neonRule(SH.headerNeonOn, SH.headerNeonColor, SH.headerNeonGlow, 'header');
+  st.textContent = 'nav button{' + tabCss + '}' + 'nav button.on{background:var(--t-on)!important;font-weight:800!important;color:var(--t-ink)!important;-webkit-text-stroke:.4px var(--t-ink);}' + 'nav button.on{' + neonRule(SH.tabNeonOn, SH.tabNeonColor, SH.tabNeonGlow, 'chipOn') + '}' +
+    '#locs .chip,#groups .chip{' + chipCss + '}' + '#locs .chip.on,#groups .chip.on{background:var(--t-on)!important}' + '#locs .chip.on,#groups .chip.on{font-weight:800!important;color:var(--t-ink)!important;opacity:1!important;-webkit-text-stroke:.4px var(--t-ink);' + neonRule(SH.chipNeonOn, SH.chipNeonColor, SH.chipNeonGlow, 'chipOn') + '}' +
+    'header{' + headerCss + '}';
+}
+function shapeHTML(){
+  const sel = (key, opts, cur) => '<select onchange="setShape(\'' + key + '\',this.value)">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const styleOpts = [['glass','Kính mờ'],['solid','Nền đặc'],['outline','Viền đậm'],['raised','Nổi 3D']];
+  const shapeOpts = [['pill','Viên tròn'],['round','Bo vừa'],['square','Vuông']];
+  const headerShapeOpts = [['flat','Phẳng'],['bottom','Bo góc dưới'],['wave','Cong dưới'],['card','Thẻ nổi'],['arch','Vòm cung'],['pill','Viên thuốc'],['ticket','Vé có viền đứt'],['slant','Nghiêng chéo'],['tab','Dạng thẻ tab'],['frame','Khung viền'],['notch','Có gờ dưới'],['leaf','Cánh lá'],['hex','Lục giác'],['scallop','Viền sóng'],['dual','Viền kép'],['bubble','Bong bóng'],['cut','Cắt góc']];
+  const headerStyleOpts = [['glass','Kính mờ'],['solid','Nền đặc'],['transparent','Trong suốt']];
+  const neonOpts = [['0','Tắt'],['1','Bật']];
+  const neon = (pfx) => '<div class="tune-row"><span>' + (pfx === 'header' ? 'Viền neon tỏa sáng' : 'Neon khi bấm chọn') + '</span>' + sel(pfx + 'NeonOn', neonOpts, SH[pfx + 'NeonOn'] ? '1' : '0') + '</div>' +
+    '<div class="tune-row"><span>Màu neon</span><input type="color" value="' + SH[pfx + 'NeonColor'] + '" oninput="setShape(\'' + pfx + 'NeonColor\',this.value)"></div>' +
+    '<div class="tune-row"><span>Độ tỏa sáng (px)</span><input type="range" min="0" max="40" value="' + SH[pfx + 'NeonGlow'] + '" oninput="setShape(\'' + pfx + 'NeonGlow\',this.value)"></div>';
+  return '<div class="card section"><p class="sec-title">Màu neon chung</p><div class="tune-row"><span>Màu neon cho tất cả</span><input type="color" value="' + SH.tabNeonColor + '" oninput="setShape(\'neonColor\',this.value)"></div><div class="muted">Đổi màu này sẽ áp cho tab, nhãn và tiêu đề.</div></div>' + '<div class="card section"><p class="sec-title">Tab chức năng</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('tabShape', shapeOpts, SH.tabShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu</span>' + sel('tabStyle', styleOpts, SH.tabStyle) + '</div>' +
+    '<div class="tune-row"><span>Bo góc (px)</span><input type="range" min="0" max="999" value="' + SH.tabRadius + '" oninput="setShape(\'tabRadius\',this.value)"></div>' + neon('tab') +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'tabs\')">Khôi phục mặc định tab chức năng</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Nhãn mang đi và nhóm món</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('chipShape', shapeOpts, SH.chipShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu</span>' + sel('chipStyle', styleOpts, SH.chipStyle) + '</div>' +
+    '<div class="tune-row"><span>Bo góc (px)</span><input type="range" min="0" max="999" value="' + SH.chipRadius + '" oninput="setShape(\'chipRadius\',this.value)"></div>' + neon('chip') +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'chips\')">Khôi phục mặc định nhãn mang đi và nhóm món</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Thanh tiêu đề</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('headerShape', headerShapeOpts, SH.headerShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu nền</span>' + sel('headerStyle', headerStyleOpts, SH.headerStyle) + '</div>' + neon('header') +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'header\')">Khôi phục mặc định thanh tiêu đề</button></div></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShape()">Khôi phục tất cả hình dạng mặc định</button></div>';
+}
+applyShape();
+
+const __setShapeBaseN = setShape;
+setShape = function(k, v){ if (k === 'neonColor') { SH.tabNeonColor = v; SH.chipNeonColor = v; SH.headerNeonColor = v; localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); return; } return __setShapeBaseN(k, v); };
+applyShape();
+
+/* ===== Neon đều, sâu và nổi bật hơn (ánh sáng đối xứng quanh nút) ===== */
+function neonRule(on, color, glow, kind){
+  if (!on) return '';
+  const c = color || '#00e5ff'; const g = Math.max(3, Number(glow) || 12);
+  const hot = hexA(c, 100), mid = hexA(c, 75), soft = hexA(c, 45), faint = hexA(c, 22);
+  const sh = '0 0 ' + Math.round(g*0.3) + 'px ' + hot + ', 0 0 ' + g + 'px ' + mid + ', 0 0 ' + Math.round(g*2) + 'px ' + soft + ', 0 0 ' + Math.round(g*3.2) + 'px ' + faint + ', inset 0 0 ' + Math.round(g*0.7) + 'px ' + faint + ', inset 0 1px 0 rgba(255,255,255,.25), 0 ' + Math.round(g*0.45) + 'px ' + Math.round(g*1.4) + 'px rgba(0,0,0,.35)';
+  return 'border:2px solid ' + c + '!important;box-shadow:' + sh + '!important;';
+}
 </script>
 </body>
 </html>
