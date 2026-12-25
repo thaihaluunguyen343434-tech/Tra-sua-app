@@ -1083,6 +1083,151 @@ function confirmSaveNewDebt(){
 }
 const __viewDebtNew = viewDebt;
 viewDebt = function(){ __viewDebtNew(); $('view').insertAdjacentHTML('afterbegin', '<div id="debtNewForm">' + debtNewHTML() + '</div>'); };
+
+/* ===== Hình dạng và kiểu thanh tiêu đề, tab ===== */
+const SHAPE_KEY = 'nguyen-pos-shape';
+const SH_DEFAULT = {tabShape:'pill', tabStyle:'glass', tabRadius:999, headerShape:'flat', headerStyle:'glass'};
+let SH = Object.assign({}, SH_DEFAULT, JSON.parse(localStorage.getItem(SHAPE_KEY) || '{}'));
+function setShape(k, v){ SH[k] = (k === 'tabRadius') ? Number(v) : v; if (k === 'tabShape') { const map = {pill:999, round:14, square:0}; if (map[v] !== undefined) SH.tabRadius = map[v]; } localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); if (k === 'tabShape') viewBackup(); }
+function resetShape(){ SH = Object.assign({}, SH_DEFAULT); localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); viewBackup(); toast('Đã khôi phục hình dạng mặc định.'); }
+function applyShape(){
+  let st = document.getElementById('shapestyle'); if (!st) { st = document.createElement('style'); st.id = 'shapestyle'; document.head.appendChild(st); }
+  const tabStyles = {
+    glass: 'background:var(--t-pill)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:none!important;',
+    solid: 'background:var(--t-modal)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:none!important;',
+    outline: 'background:transparent!important;border:2px solid var(--t-ink)!important;box-shadow:none!important;',
+    raised: 'background:var(--t-pill)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.2)!important;'
+  };
+  const headerShapes = {
+    flat: 'border-radius:0!important;margin:0!important;',
+    bottom: 'border-radius:0 0 28px 28px!important;margin:0!important;',
+    wave: 'border-radius:0 0 50% 50% / 0 0 26px 26px!important;margin:0!important;',
+    card: 'border-radius:24px!important;margin:8px!important;border:1px solid var(--t-glass-edge)!important;',
+    arch: 'border-radius:0 0 60px 60px / 0 0 34px 34px!important;margin:0!important;',
+    pill: 'border-radius:999px!important;margin:8px 10px!important;border:1px solid var(--t-glass-edge)!important;',
+    ticket: 'border-radius:14px!important;margin:8px!important;border:1px dashed var(--t-glass-edge)!important;',
+    slant: 'clip-path:polygon(0 0,100% 0,100% 82%,0 100%)!important;border-radius:0!important;margin:0!important;',
+    tab: 'border-radius:0 0 18px 18px!important;margin:0 8px!important;border:1px solid var(--t-glass-edge)!important;border-top:none!important;',
+    frame: 'border-radius:22px!important;margin:6px!important;outline:2px solid var(--t-ink)!important;outline-offset:-6px!important;',
+    notch: 'border-radius:0 0 22px 22px!important;margin:0!important;box-shadow:0 10px 0 -4px var(--t-glass)!important;',
+    leaf: 'border-radius:0 28px 0 28px!important;margin:6px 8px!important;border:1px solid var(--t-glass-edge)!important;',
+    hex: 'clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)!important;border-radius:0!important;margin:0 6px!important;',
+    scallop: 'border-radius:0 0 24px 24px!important;margin:0!important;-webkit-mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;',
+    dual: 'border-radius:0!important;margin:0!important;border-bottom:4px double var(--t-ink)!important;',
+    bubble: 'border-radius:30px 30px 30px 30px / 40px 40px 14px 14px!important;margin:8px 12px!important;border:1px solid var(--t-glass-edge)!important;',
+    cut: 'clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%)!important;border-radius:0!important;margin:0!important;'
+  };
+  const headerStyles = {
+    glass: '',
+    solid: 'background:var(--t-modal)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;',
+    transparent: 'background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;',
+    gradient: 'background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))!important;',
+    aurora: 'background:linear-gradient(120deg,rgba(120,200,160,.55),rgba(255,210,120,.45),rgba(150,190,255,.5))!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;',
+    sunset: 'background:linear-gradient(180deg,rgba(255,160,110,.65),rgba(255,90,120,.35))!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;',
+    forest: 'background:linear-gradient(180deg,rgba(40,90,60,.75),rgba(20,50,35,.6))!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;',
+    frost: 'background:rgba(255,255,255,.25)!important;backdrop-filter:blur(22px) saturate(180%)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;',
+    stripe: 'background:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 10px,rgba(255,255,255,.06) 10px 20px)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;',
+    neon: 'background:rgba(10,14,20,.7)!important;box-shadow:0 0 14px rgba(120,220,255,.55),inset 0 0 12px rgba(120,220,255,.25)!important;border-bottom:1px solid rgba(120,220,255,.8)!important;',
+    pastel: 'background:linear-gradient(90deg,rgba(255,206,220,.7),rgba(200,230,255,.7),rgba(214,246,220,.7))!important;',
+    chalk: 'background:#2b2f2c!important;box-shadow:inset 0 0 40px rgba(255,255,255,.06)!important;',
+    paper: 'background:#f6f0e1!important;box-shadow:0 6px 12px rgba(80,60,30,.25),inset 0 -6px 0 rgba(200,180,140,.35)!important;',
+    marble: 'background:linear-gradient(115deg,rgba(255,255,255,.8) 0%,rgba(225,230,235,.7) 40%,rgba(255,255,255,.85) 55%,rgba(210,218,226,.7) 100%)!important;',
+    gold: 'background:linear-gradient(180deg,rgba(255,236,170,.55),rgba(190,140,50,.45))!important;border-bottom:2px solid rgba(214,170,70,.9)!important;'
+  };
+  st.textContent = 'nav button{border-radius:' + SH.tabRadius + 'px!important;' + (tabStyles[SH.tabStyle] || tabStyles.glass) + '}' + 'header{' + (headerShapes[SH.headerShape] || '') + (headerStyles[SH.headerStyle] || '') + '}';
+}
+function shapeHTML(){
+  const sel = (key, opts, cur) => '<select onchange="setShape(\'' + key + '\',this.value)">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  return '<div class="card section"><p class="sec-title">Hình dạng thanh tiêu đề và tab</p>' +
+    '<div class="tune-row"><span>Hình dạng tab</span>' + sel('tabShape', [['pill','Viên tròn'],['round','Bo vừa'],['square','Vuông']], SH.tabShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu tab</span>' + sel('tabStyle', [['glass','Kính mờ'],['solid','Nền đặc'],['outline','Viền đậm'],['raised','Nổi 3D']], SH.tabStyle) + '</div>' +
+    '<div class="tune-row"><span>Bo góc tab (px)</span><input type="range" min="0" max="999" value="' + SH.tabRadius + '" oninput="setShape(\'tabRadius\',this.value)"></div>' +
+    '<div class="tune-row"><span>Hình dạng tiêu đề</span>' + sel('headerShape', [['flat','Phẳng'],['bottom','Bo góc dưới'],['wave','Cong dưới'],['card','Thẻ nổi'],['arch','Vòm cung'],['pill','Viên thuốc'],['ticket','Vé có viền đứt'],['slant','Nghiêng chéo'],['tab','Dạng thẻ tab'],['frame','Khung viền'],['notch','Có gờ dưới'],['leaf','Cánh lá'],['hex','Lục giác'],['scallop','Viền sóng'],['dual','Viền kép'],['bubble','Bong bóng'],['cut','Cắt góc']], SH.headerShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu tiêu đề</span>' + sel('headerStyle', [['glass','Kính mờ'],['solid','Nền đặc'],['transparent','Trong suốt'],['gradient','Chuyển sáng'],['aurora','Cực quang'],['sunset','Hoàng hôn'],['forest','Rừng xanh'],['frost','Kính sương'],['stripe','Sọc chéo'],['neon','Neon'],['pastel','Pastel'],['chalk','Bảng phấn'],['paper','Giấy cũ'],['marble','Đá cẩm thạch'],['gold','Vàng ánh']], SH.headerStyle) + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShape()">Khôi phục hình dạng mặc định</button></div></div>';
+}
+const __viewBackupShape = viewBackup;
+viewBackup = function(){ __viewBackupShape(); $('view').insertAdjacentHTML('beforeend', shapeHTML()); };
+applyShape();
+
+/* ===== Tùy chỉnh riêng: tab chức năng, nhãn mang đi/nhóm món, thanh tiêu đề ===== */
+const SH2_DEFAULT = {tabShape:'pill', tabStyle:'glass', tabRadius:999, chipShape:'pill', chipStyle:'glass', chipRadius:999, headerShape:'flat', headerStyle:'glass'};
+SH = Object.assign({}, SH2_DEFAULT, SH);
+const SH_PARTS = {tabs:['tabShape','tabStyle','tabRadius'], chips:['chipShape','chipStyle','chipRadius'], header:['headerShape','headerStyle']};
+function setShape(k, v){
+  SH[k] = (k === 'tabRadius' || k === 'chipRadius') ? Number(v) : v;
+  const map = {pill:999, round:14, square:0};
+  if (k === 'tabShape' && map[v] !== undefined) SH.tabRadius = map[v];
+  if (k === 'chipShape' && map[v] !== undefined) SH.chipRadius = map[v];
+  localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape();
+  if (k === 'tabShape' || k === 'chipShape') viewBackup();
+}
+function resetShapePart(part){ (SH_PARTS[part] || []).forEach(k => { SH[k] = SH2_DEFAULT[k]; }); localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); viewBackup(); toast('Đã khôi phục mặc định cho ' + ({tabs:'tab chức năng', chips:'nhãn mang đi và nhóm món', header:'thanh tiêu đề'})[part] + '.'); }
+function resetShape(){ SH = Object.assign({}, SH2_DEFAULT); localStorage.setItem(SHAPE_KEY, JSON.stringify(SH)); applyShape(); viewBackup(); toast('Đã khôi phục tất cả hình dạng mặc định.'); }
+function getTabStyles(){ return {
+  glass: 'background:var(--t-pill)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:none!important;',
+  solid: 'background:var(--t-modal)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:none!important;',
+  outline: 'background:transparent!important;border:2px solid var(--t-ink)!important;box-shadow:none!important;',
+  raised: 'background:var(--t-pill)!important;border:1px solid var(--t-glass-edge)!important;box-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.2)!important;'
+}; }
+function applyShape(){
+  let st = document.getElementById('shapestyle'); if (!st) { st = document.createElement('style'); st.id = 'shapestyle'; document.head.appendChild(st); }
+  const headerShapes = {
+    flat: 'border-radius:0!important;margin:0!important;', bottom: 'border-radius:0 0 28px 28px!important;margin:0!important;', wave: 'border-radius:0 0 50% 50% / 0 0 26px 26px!important;margin:0!important;',
+    card: 'border-radius:24px!important;margin:8px!important;border:1px solid var(--t-glass-edge)!important;', arch: 'border-radius:0 0 60px 60px / 0 0 34px 34px!important;margin:0!important;',
+    pill: 'border-radius:999px!important;margin:8px 10px!important;border:1px solid var(--t-glass-edge)!important;', ticket: 'border-radius:14px!important;margin:8px!important;border:1px dashed var(--t-glass-edge)!important;',
+    slant: 'clip-path:polygon(0 0,100% 0,100% 82%,0 100%)!important;border-radius:0!important;margin:0!important;', tab: 'border-radius:0 0 18px 18px!important;margin:0 8px!important;border:1px solid var(--t-glass-edge)!important;border-top:none!important;',
+    frame: 'border-radius:22px!important;margin:6px!important;outline:2px solid var(--t-ink)!important;outline-offset:-6px!important;', notch: 'border-radius:0 0 22px 22px!important;margin:0!important;box-shadow:0 10px 0 -4px var(--t-glass)!important;',
+    leaf: 'border-radius:0 28px 0 28px!important;margin:6px 8px!important;border:1px solid var(--t-glass-edge)!important;', hex: 'clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)!important;border-radius:0!important;margin:0 6px!important;',
+    scallop: 'border-radius:0 0 24px 24px!important;margin:0!important;-webkit-mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;mask:radial-gradient(circle at 12px 100%,transparent 12px,#000 13px) 0 0/25px 100% repeat-x;',
+    dual: 'border-radius:0!important;margin:0!important;border-bottom:4px double var(--t-ink)!important;', bubble: 'border-radius:30px 30px 30px 30px / 40px 40px 14px 14px!important;margin:8px 12px!important;border:1px solid var(--t-glass-edge)!important;',
+    cut: 'clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%)!important;border-radius:0!important;margin:0!important;'
+  };
+  const headerStyles = {
+    glass: '', solid: 'background:var(--t-modal)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;',
+    transparent: 'background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-bottom-color:transparent!important;box-shadow:none!important;',
+    gradient: 'background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))!important;',
+    aurora: 'background:linear-gradient(120deg,rgba(120,200,160,.55),rgba(255,210,120,.45),rgba(150,190,255,.5))!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;',
+    sunset: 'background:linear-gradient(180deg,rgba(255,160,110,.65),rgba(255,90,120,.35))!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;',
+    forest: 'background:linear-gradient(180deg,rgba(40,90,60,.75),rgba(20,50,35,.6))!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;',
+    frost: 'background:rgba(255,255,255,.25)!important;backdrop-filter:blur(22px) saturate(180%)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;',
+    stripe: 'background:repeating-linear-gradient(135deg,rgba(255,255,255,.22) 0 10px,rgba(255,255,255,.06) 10px 20px)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;',
+    neon: 'background:rgba(10,14,20,.7)!important;box-shadow:0 0 14px rgba(120,220,255,.55),inset 0 0 12px rgba(120,220,255,.25)!important;border-bottom:1px solid rgba(120,220,255,.8)!important;',
+    pastel: 'background:linear-gradient(90deg,rgba(255,206,220,.7),rgba(200,230,255,.7),rgba(214,246,220,.7))!important;',
+    chalk: 'background:#2b2f2c!important;box-shadow:inset 0 0 40px rgba(255,255,255,.06)!important;',
+    paper: 'background:#f6f0e1!important;box-shadow:0 6px 12px rgba(80,60,30,.25),inset 0 -6px 0 rgba(200,180,140,.35)!important;',
+    marble: 'background:linear-gradient(115deg,rgba(255,255,255,.8) 0%,rgba(225,230,235,.7) 40%,rgba(255,255,255,.85) 55%,rgba(210,218,226,.7) 100%)!important;',
+    gold: 'background:linear-gradient(180deg,rgba(255,236,170,.55),rgba(190,140,50,.45))!important;border-bottom:2px solid rgba(214,170,70,.9)!important;'
+  };
+  const tabCss = 'border-radius:' + SH.tabRadius + 'px!important;' + (getTabStyles()[SH.tabStyle] || getTabStyles().glass);
+  const chipCss = 'border-radius:' + SH.chipRadius + 'px!important;' + (getTabStyles()[SH.chipStyle] || getTabStyles().glass);
+  st.textContent = 'nav button{' + tabCss + '}' + 'nav button.on{background:var(--t-on)!important}' +
+    '#locs .chip,#groups .chip{' + chipCss + '}' + '#locs .chip.on,#groups .chip.on{background:var(--t-on)!important}' +
+    'header{' + (headerShapes[SH.headerShape] || '') + (headerStyles[SH.headerStyle] || '') + '}';
+}
+function shapeHTML(){
+  const sel = (key, opts, cur) => '<select onchange="setShape(\'' + key + '\',this.value)">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  const styleOpts = [['glass','Kính mờ'],['solid','Nền đặc'],['outline','Viền đậm'],['raised','Nổi 3D']];
+  const shapeOpts = [['pill','Viên tròn'],['round','Bo vừa'],['square','Vuông']];
+  const headerShapeOpts = [['flat','Phẳng'],['bottom','Bo góc dưới'],['wave','Cong dưới'],['card','Thẻ nổi'],['arch','Vòm cung'],['pill','Viên thuốc'],['ticket','Vé có viền đứt'],['slant','Nghiêng chéo'],['tab','Dạng thẻ tab'],['frame','Khung viền'],['notch','Có gờ dưới'],['leaf','Cánh lá'],['hex','Lục giác'],['scallop','Viền sóng'],['dual','Viền kép'],['bubble','Bong bóng'],['cut','Cắt góc']];
+  const headerStyleOpts = [['glass','Kính mờ'],['solid','Nền đặc'],['transparent','Trong suốt'],['gradient','Chuyển sáng'],['aurora','Cực quang'],['sunset','Hoàng hôn'],['forest','Rừng xanh'],['frost','Kính sương'],['stripe','Sọc chéo'],['neon','Neon'],['pastel','Pastel'],['chalk','Bảng phấn'],['paper','Giấy cũ'],['marble','Đá cẩm thạch'],['gold','Vàng ánh']];
+  return '<div class="card section"><p class="sec-title">Tab chức năng</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('tabShape', shapeOpts, SH.tabShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu</span>' + sel('tabStyle', styleOpts, SH.tabStyle) + '</div>' +
+    '<div class="tune-row"><span>Bo góc (px)</span><input type="range" min="0" max="999" value="' + SH.tabRadius + '" oninput="setShape(\'tabRadius\',this.value)"></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'tabs\')">Khôi phục mặc định tab chức năng</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Nhãn mang đi và nhóm món</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('chipShape', shapeOpts, SH.chipShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu</span>' + sel('chipStyle', styleOpts, SH.chipStyle) + '</div>' +
+    '<div class="tune-row"><span>Bo góc (px)</span><input type="range" min="0" max="999" value="' + SH.chipRadius + '" oninput="setShape(\'chipRadius\',this.value)"></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'chips\')">Khôi phục mặc định nhãn mang đi và nhóm món</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Thanh tiêu đề</p>' +
+    '<div class="tune-row"><span>Hình dạng</span>' + sel('headerShape', headerShapeOpts, SH.headerShape) + '</div>' +
+    '<div class="tune-row"><span>Kiểu nền</span>' + sel('headerStyle', headerStyleOpts, SH.headerStyle) + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShapePart(\'header\')">Khôi phục mặc định thanh tiêu đề</button></div></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetShape()">Khôi phục tất cả hình dạng mặc định</button></div>';
+}
+applyShape();
 </script>
 </body>
 </html>
