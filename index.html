@@ -199,6 +199,22 @@ nav button{font-size:16px!important;padding:10px 16px!important}
 nav button{font-size:18px!important;font-weight:600!important}
 #locs .chip,#groups .chip{font-size:18px!important;font-weight:600!important}
 header h1{font-size:20px!important;font-weight:700!important}
+
+/* ===== Logo quán trước tên quán ===== */
+.brand-row{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-row img{width:96px;height:96px;object-fit:cover;border-radius:18px;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+header.has-logo{padding-top:14px!important;padding-bottom:14px!important}
+header.has-logo h1{font-size:24px!important}
+header.has-logo h1{line-height:1.2!important}
+
+/* ===== Logo lớn hơn, tên quán to hơn khi có logo ===== */
+.brand-row{gap:16px!important}
+.brand-row img{width:140px!important;height:140px!important;border-radius:24px!important}
+header.has-logo{padding-top:16px!important;padding-bottom:16px!important}
+header.has-logo h1{font-size:30px!important;font-weight:700!important;line-height:1.15!important}
+
+/* ===== Tên quán to hơn để lấp khoảng trống bên cạnh logo ===== */
+header.has-logo h1{font-size:44px!important;font-weight:800!important;line-height:1.05!important;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -1000,6 +1016,38 @@ function renderEdit(){
 }
 function askSaveDebtEdit(){ syncEditDom(); if (!__edit.cust) return toast('Vui lòng nhập tên khách.'); const t = editTotals(); const when = new Date(__edit.time); openModal(`<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Lưu thay đổi đơn nợ?</p><div class="line"><span>Khách</span><b>${esc(__edit.cust)}</b></div><div class="line"><span>Ngày giờ mua</span><b>${pad2(when.getDate())}/${pad2(when.getMonth()+1)}/${when.getFullYear()} ${localTimeStr(__edit.time)}</b></div><div class="line"><span>Số món</span><b>${__edit.items.reduce((a,i) => a + i.qty, 0)}</b></div><div class="line"><span>Tổng cộng mới</span><b class="price">${fmt(t.total)}</b></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="renderEdit()">Quay lại sửa</button><button class="btn" onclick="confirmSaveDebtEdit()">Xác nhận lưu</button></div></div>`); }
 function confirmSaveDebtEdit(){ closeModal(); const o = S.orders.find(x => x.id === __edit.id); if (!o) return; syncEditDom(); o.cust = __edit.cust; o.time = __edit.time; if (!editHasPay(o.id)) { const t = editTotals(); o.items = __edit.items.map(i => ({code:i.code, name:i.name, price:i.price, qty:i.qty})); o.sub = t.sub; o.disc = t.disc; o.total = t.total; } save(); __edit = null; toast('Đã lưu thay đổi đơn nợ.'); viewDebt(); }
+
+/* ===== Đơn nợ bị xóa: chuyển sang đã thanh toán, vẫn giữ trong doanh thu và số ly ===== */
+function askDeleteDebt(ids){
+  __delIds = ids.slice();
+  const rem = debtAlloc().rem;
+  const rows = ids.map(id => { const o = S.orders.find(x => x.id === id); if (!o) return ''; return `<div class="line"><span>${esc(o.cust || '')} · ${o.id} · ${fdt(o.time)}</span><b>${fmt(rem[id] || 0)}</b></div>`; }).join('');
+  const sum = ids.reduce((a,id) => a + (rem[id] || 0), 0);
+  openModal(`<div class="card" style="width:100%;max-width:440px;margin:0 auto;max-height:85vh;overflow:auto"><p class="sec-title">Xóa ${ids.length} đơn nợ?</p>${rows}<div class="line"><span>Số còn nợ sẽ được ghi là đã thanh toán</span><b>${fmt(sum)}</b></div><div class="label" style="margin-top:8px">Hình thức ghi nhận</div><select id="delMethod" style="width:100%">${CASH.map(c => `<option>${c}</option>`).join('')}</select><div class="muted" style="margin-top:8px">Đơn sẽ không còn trong công nợ, nhưng vẫn giữ trong doanh thu, số ly bán và thống kê theo ngày, tháng, năm.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn danger" onclick="confirmDeleteDebt()">Xác nhận xóa công nợ</button></div></div>`);
+}
+function confirmDeleteDebt(){
+  closeModal(); const ids = __delIds || []; const sel = document.getElementById('delMethod'); const method = (sel && sel.value) || 'Tiền mặt';
+  const { rem } = debtAlloc(); let n = 0;
+  ids.forEach(id => { const o = S.orders.find(x => x.id === id); if (!o || o.status !== 'active') return; const r = rem[id] || 0; if (r > 0.5) { S.payments = S.payments || []; S.payments.push({ id: 'TN' + Date.now().toString(36) + Math.random().toString(36).slice(2,5), time: new Date().toISOString(), cust: o.cust || '', amount: r, method: method, note: 'Xóa công nợ: ghi nhận đã thanh toán', orderId: o.id }); } o.debtDeleted = true; o.paid = true; o.paidAt = new Date().toISOString(); o.paidMethod = method; n++; });
+  __delIds = []; save(); toast('Đã chuyển ' + n + ' đơn sang đã thanh toán.'); viewDebt();
+}
+
+/* ===== Logo quán: chọn ảnh, tự canh giữa thành hình vuông, hiện trước tên quán ===== */
+function fitSquareLogo(img, size){ const c = document.createElement('canvas'); c.width = size; c.height = size; const ctx = c.getContext('2d'); const m = Math.min(img.width, img.height); const sx = (img.width - m) / 2, sy = (img.height - m) / 2; ctx.drawImage(img, sx, sy, m, m, 0, 0, size, size); return c.toDataURL('image/jpeg', 0.9); }
+function applyLogo(){
+  const h = document.querySelector('header'); const h1 = document.querySelector('header h1'); if (!h || !h1) return;
+  let row = h1.parentElement && h1.parentElement.classList.contains('brand-row') ? h1.parentElement : null;
+  if (!row) { row = document.createElement('div'); row.className = 'brand-row'; h.insertBefore(row, h1); row.appendChild(h1); }
+  const data = localStorage.getItem('nguyen-pos-logo');
+  let img = row.querySelector('img');
+  if (data) { if (!img) { img = document.createElement('img'); row.insertBefore(img, h1); } img.src = data; img.alt = 'Logo'; h.classList.add('has-logo'); }
+  else { if (img) img.remove(); h.classList.remove('has-logo'); }
+}
+function setLogoFromFile(f){ if (!f) return; const url = URL.createObjectURL(f); const im = new Image(); im.onload = () => { try { const data = fitSquareLogo(im, 256); localStorage.setItem('nguyen-pos-logo', data); URL.revokeObjectURL(url); applyLogo(); toast('Đã đặt logo quán.'); viewBackup(); } catch(e) { toast('Không lưu được logo, hãy chọn ảnh nhỏ hơn.'); } }; im.onerror = () => { URL.revokeObjectURL(url); toast('Không đọc được ảnh này.'); }; im.src = url; }
+function resetLogo(){ localStorage.removeItem('nguyen-pos-logo'); applyLogo(); toast('Đã bỏ logo, hiện tên quán như cũ.'); viewBackup(); }
+const __viewBackupLogo = viewBackup;
+viewBackup = function(){ __viewBackupLogo(); $('view').insertAdjacentHTML('beforeend', `<div class="card section"><p class="sec-title">Logo quán</p><p class="muted">Chọn ảnh, ảnh sẽ tự canh giữa thành hình vuông và hiện trước tên quán. Không chọn thì hiện tên quán như cũ.</p><div class="row"><input type="file" accept="image/*" onchange="setLogoFromFile(this.files[0])" style="width:auto"></div><div class="row"><button class="btn ghost" onclick="resetLogo()">Bỏ logo</button></div></div>`); };
+applyLogo();
 </script>
 </body>
 </html>
