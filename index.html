@@ -174,6 +174,31 @@ body.tone-light #modal .card[style*='max-height:85vh'],body.tone-light #modal .c
 .tune-row input[type=range]{flex:1;max-width:55%}
 .tune-row input[type=color]{width:44px;height:30px;border:none;background:none;padding:0}
 .tune-row select{max-width:55%}
+
+/* ===== Chữ và nút to hơn ở tiêu đề, tab, nhóm, mang đi; món gọn hơn ===== */
+header h1{font-size:18px!important}
+nav button{font-size:16px!important;padding:10px 16px!important}
+#locs .chip,#groups .chip{font-size:16px!important;padding:10px 16px!important}
+#grid{gap:6px!important}
+.item{padding:8px 9px!important}
+.item b{font-size:16px!important}
+.item small{font-size:13px!important}
+.item .price{font-size:16px!important;margin-top:3px!important}
+
+/* ===== Khối món gọn lại, chữ to hơn ===== */
+#grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.item{padding:6px 8px!important;border-radius:14px!important;height:auto!important;min-height:0!important;line-height:1.2!important}
+.item small{display:block!important;font-size:12px!important;line-height:1.1!important}
+.item b{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px!important;line-height:1.2!important;margin:2px 0!important}
+.item .price{font-size:16px!important;line-height:1.2!important;margin-top:2px!important}
+
+/* ===== Chữ to và rõ hơn nữa ===== */
+.item small{font-size:14px!important;font-weight:600!important;color:var(--t-ink)!important}
+.item b{font-size:19px!important;font-weight:700!important;line-height:1.2!important}
+.item .price{font-size:19px!important;font-weight:700!important}
+nav button{font-size:18px!important;font-weight:600!important}
+#locs .chip,#groups .chip{font-size:18px!important;font-weight:600!important}
+header h1{font-size:20px!important;font-weight:700!important}
 </style>
 </head>
 <body>
@@ -875,6 +900,106 @@ function viewDebt(){
     `<div class="card section"><p class="sec-title">Lịch sử thu nợ (có thể thu hồi)</p>${hist}</div>`;
   renderDebtList();
 }
+
+/* ===== Công nợ: gộp theo ngày/khách, sửa đơn nợ, xóa đơn từ lịch sử; đếm số ly bán ===== */
+function setDebtView(v){ S.ui.debtView = v; save(); viewDebt(); }
+function debtViewMode(){ return S.ui.debtView || 'customer'; }
+function askEditDebt(id){ const o = S.orders.find(x => x.id === id); if (!o) return; __edit = { id: id, cust: o.cust || '', items: o.items.map(i => Object.assign({}, i)) }; renderEdit(); }
+let __edit = null;
+function editHasPay(id){ return allPayments().some(p => p.orderId === id); }
+function syncEditDom(){ if (!__edit) return; const c = document.getElementById('edCust'); if (c) __edit.cust = c.value.trim(); __edit.items.forEach((it, i) => { const n = document.getElementById('edN' + i), q = document.getElementById('edQ' + i); if (n) it.name = n.value.trim() || it.name; if (q) it.qty = Math.max(1, Math.round(Number(q.value)) || 1); }); }
+function editTotals(){ const o = S.orders.find(x => x.id === __edit.id); const sub = __edit.items.reduce((a,i) => a + i.price * i.qty, 0); const pct = (o && o.pct) || 0; const disc = Math.round(sub * pct / 100); return {sub, pct, disc, total: sub - disc}; }
+function renderEdit(){
+  if (!__edit) return; const o = S.orders.find(x => x.id === __edit.id); if (!o) return;
+  const hasPay = editHasPay(o.id); const paid = allPayments().filter(p => p.orderId === o.id).reduce((a,p) => a + p.amount, 0);
+  const rows = __edit.items.map((it, i) => `<div class="line"><input id="edN${i}" value="${esc(it.name)}" style="flex:1" ${hasPay ? 'disabled' : ''}><input id="edQ${i}" type="number" min="1" value="${it.qty}" style="width:70px" ${hasPay ? 'disabled' : ''}><span>${fmt(it.price * it.qty)}</span><button class="btn ghost" ${hasPay ? 'disabled' : ''} onclick="editRemoveItem(${i})">Bỏ</button></div>`).join('') || '<div class="muted">Đơn không còn món nào.</div>';
+  const addSel = `<select id="edAdd" style="flex:1" ${hasPay ? 'disabled' : ''}>${MENU.filter(m => !m.off).map(m => `<option value="${m.c}">${m.c} · ${esc(m.n)} · ${fmt(m.p)}</option>`).join('')}</select>`;
+  const t = editTotals();
+  openModal(`<div class="card" style="width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto">
+    <p class="sec-title">Chi tiết và sửa đơn nợ</p>
+    <div class="muted">${o.id} · ${fdt(o.time)} · ${esc(o.loc)}</div>
+    ${hasPay ? `<div class="muted" style="margin-top:6px">Đơn đã có khoản thu ${fmt(paid)}: không sửa được món, chỉ sửa được tên khách.</div>` : ''}
+    <p class="label" style="margin-top:10px">Tên khách</p><input id="edCust" value="${esc(__edit.cust)}">
+    <p class="label" style="margin-top:10px">Món</p>${rows}
+    <div class="row" style="margin-top:8px">${addSel}<button class="btn ghost" ${hasPay ? 'disabled' : ''} onclick="editAddItem()">Thêm món</button></div>
+    <div class="line" style="margin-top:8px"><span>Tạm tính</span><span>${fmt(t.sub)}</span></div>
+    <div class="line"><span>Giảm giá (${t.pct}%)</span><span>−${fmt(t.disc)}</span></div>
+    <div class="line"><b>Tổng cộng</b><b class="price">${fmt(t.total)}</b></div>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn danger" onclick="askDeleteDebt(['${o.id}'])">Xóa đơn này</button><span class="row" style="margin:0"><button class="btn ghost" onclick="closeModal()">Đóng</button><button class="btn" onclick="askSaveDebtEdit()">Lưu thay đổi</button></span></div>
+  </div>`);
+}
+function editRemoveItem(i){ if (editHasPay(__edit.id)) return toast('Đơn đã có khoản thu, không sửa món.'); syncEditDom(); __edit.items.splice(i, 1); renderEdit(); }
+function editAddItem(){ if (editHasPay(__edit.id)) return toast('Đơn đã có khoản thu, không thêm món.'); syncEditDom(); const code = document.getElementById('edAdd').value; const m = MENU.find(x => x.c === code); if (!m) return; const ex = __edit.items.find(i => i.code === code); if (ex) ex.qty += 1; else __edit.items.push({code: m.c, name: m.n, price: m.p, qty: 1}); renderEdit(); }
+function askSaveDebtEdit(){ syncEditDom(); if (!__edit.cust) return toast('Vui lòng nhập tên khách.'); const t = editTotals(); openModal(`<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Lưu thay đổi đơn nợ?</p><div class="line"><span>Khách</span><b>${esc(__edit.cust)}</b></div><div class="line"><span>Số món</span><b>${__edit.items.reduce((a,i) => a + i.qty, 0)}</b></div><div class="line"><span>Tổng cộng mới</span><b class="price">${fmt(t.total)}</b></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="askEditDebt('${__edit.id}')">Hủy</button><button class="btn" onclick="confirmSaveDebtEdit()">Xác nhận lưu</button></div></div>`); }
+function confirmSaveDebtEdit(){ closeModal(); const o = S.orders.find(x => x.id === __edit.id); if (!o) return; syncEditDom(); o.cust = __edit.cust; if (!editHasPay(o.id)) { const t = editTotals(); o.items = __edit.items.map(i => ({code:i.code, name:i.name, price:i.price, qty:i.qty})); o.sub = t.sub; o.disc = t.disc; o.total = t.total; } save(); __edit = null; toast('Đã lưu thay đổi đơn nợ.'); viewDebt(); }
+function cupsOf(o){ return o.items.reduce((a,i) => { const m = MENU.find(x => x.c === i.code); return a + ((m && m.g === 'Topping') ? 0 : i.qty); }, 0); }
+function askDeleteDebtHist(pid){ const p = allPayments().find(x => x.id === pid); if (!p || !p.orderId) return toast('Khoản này không gắn với đơn nợ.'); askDeleteDebt([p.orderId]); }
+function renderDebtList(){
+  const box = document.getElementById('debtList'); if (!box) return;
+  const q = foldStr(S.ui.debtQ || '').trim();
+  const list = debtList().filter(o => !q || foldStr(o.cust || '').includes(q));
+  if (debtViewMode() === 'day') {
+    const days = {}; list.forEach(o => { const k = dayKey(o.time); (days[k] = days[k] || []).push(o); });
+    box.innerHTML = Object.keys(days).sort().reverse().map(k => { const arr = days[k]; const total = arr.reduce((a,o) => a + o.remain, 0); const [y,m,d] = k.split('-'); return `<div class="card section"><div class="line" style="border:0"><b>Ngày ${d}/${m}/${y}</b><span class="tag">${arr.length} đơn · còn nợ ${fmt(total)}</span></div><div class="row" style="margin-top:6px"><button class="btn ghost" onclick="openDayDetail('${k}')">Xem chi tiết ngày</button></div></div>`; }).join('') || '<p class="muted">Không tìm thấy đơn nợ phù hợp.</p>';
+    return;
+  }
+  const groups = {}; list.forEach(o => { const k = o.cust || 'Khách chưa ghi tên'; (groups[k] = groups[k] || []).push(o); });
+  box.innerHTML = Object.entries(groups).sort((a,b) => a[0].localeCompare(b[0], 'vi')).map(([name, arr]) => {
+    const total = arr.reduce((a,o) => a + o.remain, 0); const late = arr.some(o => daysSince(o.time) >= DEBT_DAYS); const enc = encodeURIComponent(name);
+    return `<div class="card section"><div class="line" style="border:0"><b>${esc(name)}</b><span class="tag ${late ? 'bad' : ''}">${arr.length} đơn · còn nợ ${fmt(total)}</span></div>` +
+      `<table><thead><tr><th>Ngày</th><th>Mã đơn</th><th class="num">Còn nợ</th><th></th></tr></thead><tbody>` +
+      arr.sort((a,b) => a.time < b.time ? -1 : 1).map(o => `<tr><td>${fdt(o.time)}</td><td>${o.id}</td><td class="num">${fmt(o.remain)}</td><td><button class="btn ghost" onclick="askEditDebt('${o.id}')">Chi tiết</button></td></tr>`).join('') +
+      `</tbody></table><div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn danger" onclick="askDeleteDebtCust('${enc}')">Xóa tất cả đơn nợ của khách</button></div></div>`;
+  }).join('') || '<p class="muted">Không tìm thấy khách phù hợp.</p>';
+}
+function openDayDetail(k){ const list = debtList().filter(o => dayKey(o.time) === k); const [y,m,d] = k.split('-'); const rows = list.map(o => `<div class="card" style="margin-top:8px"><div class="line" style="border:0"><b>${esc(o.cust || '')}</b><span class="muted">${fdt(o.time)} · ${o.id}</span></div>${o.items.map(i => `<div class="line"><span>${esc(i.name)} ×${i.qty}</span><span>${fmt(i.price*i.qty)}</span></div>`).join('')}<div class="line"><span>Còn nợ</span><b>${fmt(o.remain)}</b></div><div class="row" style="margin:6px 0 0"><button class="btn ghost" onclick="askEditDebt('${o.id}')">Chi tiết</button></div></div>`).join(''); openModal(`<div class="card" style="width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto"><p class="sec-title">Đơn nợ ngày ${d}/${m}/${y}</p>${rows || '<div class="muted">Không có đơn.</div>'}<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Đóng</button></div></div>`); }
+function viewDebt(){
+  const list = debtList();
+  const total = list.reduce((a,o) => a + o.remain, 0);
+  const over = list.filter(o => daysSince(o.time) >= DEBT_DAYS).length;
+  const v = debtViewMode();
+  const paid = paidDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || 'Khách chưa ghi tên')}</b> · ${o.id} · ${o.lastPay ? fdt(o.lastPay.time) : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(o.total)}</b><button class="btn" onclick="askChotDebt('${o.id}')">Chốt xóa công nợ</button></span></div>`).join('') || '<div class="muted">Chưa có khoản nào thanh toán xong.</div>';
+  const closed = closedDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || '')}</b></span><span>${new Date(o.closedAt || o.time).toLocaleDateString('vi-VN')} · ${fmt(o.total)}</span></div>`).join('') || '<div class="muted">Chưa có khoản nào được chốt.</div>';
+  const hist = allPayments().slice().sort((a,b) => a.time < b.time ? 1 : -1).slice(0, 30).map(p => `<div class="line"><span>${fdt(p.time)} · <b>${esc(p.cust || '')}</b> · ${esc(p.method)}${p.orderId ? ' · ' + p.orderId : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(p.amount)}</b><button class="btn ghost" onclick="openUndoPayment('${p.id}')">Thu hồi</button>${p.orderId ? `<button class="btn danger" onclick="askDeleteDebtHist('${p.id}')">Xóa đơn</button>` : ''}</span></div>`).join('') || '<div class="muted">Chưa có khoản thu nợ nào.</div>';
+  $('view').innerHTML = `<div class="stats"><div class="stat"><span>Tổng nợ chưa thu</span><b class="price">${fmt(total)}</b></div><div class="stat"><span>Số đơn còn nợ</span><b>${list.length}</b></div><div class="stat"><span>Quá hạn (từ ${DEBT_DAYS} ngày)</span><b class="bad">${over}</b></div></div>` +
+    `<div class="card"><p class="sec-title">Tìm và gộp đơn nợ</p><input id="debtSearch" placeholder="Nhập tên khách..." value="${esc(S.ui.debtQ || '')}" oninput="setDebtQ(this.value)"><div class="row" style="margin-top:8px"><button class="chip ${v==='customer'?'on':''}" onclick="setDebtView('customer')">Gộp theo khách</button><button class="chip ${v==='day'?'on':''}" onclick="setDebtView('day')">Theo ngày</button></div></div>` +
+    `<div id="debtList"></div>` +
+    `<div class="card section"><p class="sec-title">Đã thanh toán xong, chờ chốt</p>${paid}</div>` +
+    `<div class="card section"><p class="sec-title">Đã chốt (chỉ còn tên và ngày trả)</p>${closed}</div>` +
+    `<div class="card section"><p class="sec-title">Lịch sử thu nợ (có thể thu hồi hoặc xóa đơn)</p>${hist}</div>`;
+  renderDebtList();
+}
+const __viewRevBase = viewRev;
+viewRev = function(){ __viewRevBase(); const d = S.ui.date, m = d.slice(0,7), y = d.slice(0,4); const ac = S.orders.filter(o => o.status === 'active'); const cnt = f => ac.filter(f).reduce((a,o) => a + cupsOf(o), 0); $('view').insertAdjacentHTML('beforeend', `<div class="card section"><p class="sec-title">Số ly đã bán (không tính topping)</p><div class="stats"><div class="stat"><span>Trong ngày</span><b>${cnt(o => dayKey(o.time) === d)}</b></div><div class="stat"><span>Trong tháng</span><b>${cnt(o => dayKey(o.time).slice(0,7) === m)}</b></div><div class="stat"><span>Trong năm</span><b>${cnt(o => dayKey(o.time).slice(0,4) === y)}</b></div></div></div>`); };
+
+/* ===== Sửa ngày mua của đơn nợ; hủy không làm mất thay đổi đang sửa ===== */
+function pad2(n){ return String(n).padStart(2,'0'); }
+function localDateStr(iso){ const d = new Date(iso); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function localTimeStr(iso){ const d = new Date(iso); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function askEditDebt(id){ const o = S.orders.find(x => x.id === id); if (!o) return; __edit = { id: id, cust: o.cust || '', time: o.time, items: o.items.map(i => Object.assign({}, i)) }; renderEdit(); }
+function syncEditDom(){ if (!__edit) return; const c = document.getElementById('edCust'); if (c) __edit.cust = c.value.trim(); const dd = document.getElementById('edDate'), tt = document.getElementById('edTime'); if (dd && dd.value) __edit.time = new Date(dd.value + 'T' + ((tt && tt.value) || '00:00')).toISOString(); __edit.items.forEach((it, i) => { const n = document.getElementById('edN' + i), q = document.getElementById('edQ' + i); if (n) it.name = n.value.trim() || it.name; if (q) it.qty = Math.max(1, Math.round(Number(q.value)) || 1); }); }
+function renderEdit(){
+  if (!__edit) return; const o = S.orders.find(x => x.id === __edit.id); if (!o) return;
+  const hasPay = editHasPay(o.id); const paid = allPayments().filter(p => p.orderId === o.id).reduce((a,p) => a + p.amount, 0);
+  const rows = __edit.items.map((it, i) => `<div class="line"><input id="edN${i}" value="${esc(it.name)}" style="flex:1" ${hasPay ? 'disabled' : ''}><input id="edQ${i}" type="number" min="1" value="${it.qty}" style="width:70px" ${hasPay ? 'disabled' : ''}><span>${fmt(it.price * it.qty)}</span><button class="btn ghost" ${hasPay ? 'disabled' : ''} onclick="editRemoveItem(${i})">Bỏ</button></div>`).join('') || '<div class="muted">Đơn không còn món nào.</div>';
+  const addSel = `<select id="edAdd" style="flex:1" ${hasPay ? 'disabled' : ''}>${MENU.filter(m => !m.off).map(m => `<option value="${m.c}">${m.c} · ${esc(m.n)} · ${fmt(m.p)}</option>`).join('')}</select>`;
+  const t = editTotals();
+  openModal(`<div class="card" style="width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto">
+    <p class="sec-title">Chi tiết và sửa đơn nợ</p>
+    <div class="muted">${o.id} · ${esc(o.loc)}</div>
+    ${hasPay ? `<div class="muted" style="margin-top:6px">Đơn đã có khoản thu ${fmt(paid)}: không sửa được món, chỉ sửa được tên khách và ngày mua.</div>` : ''}
+    <p class="label" style="margin-top:10px">Tên khách</p><input id="edCust" value="${esc(__edit.cust)}">
+    <p class="label" style="margin-top:10px">Ngày giờ mua</p><div class="row"><input id="edDate" type="date" value="${localDateStr(__edit.time)}" style="flex:1"><input id="edTime" type="time" value="${localTimeStr(__edit.time)}" style="flex:1"></div>
+    <p class="label" style="margin-top:10px">Món</p>${rows}
+    <div class="row" style="margin-top:8px">${addSel}<button class="btn ghost" ${hasPay ? 'disabled' : ''} onclick="editAddItem()">Thêm món</button></div>
+    <div class="line" style="margin-top:8px"><span>Tạm tính</span><span>${fmt(t.sub)}</span></div>
+    <div class="line"><span>Giảm giá (${t.pct}%)</span><span>−${fmt(t.disc)}</span></div>
+    <div class="line"><b>Tổng cộng</b><b class="price">${fmt(t.total)}</b></div>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn danger" onclick="askDeleteDebt(['${o.id}'])">Xóa đơn này</button><span class="row" style="margin:0"><button class="btn ghost" onclick="closeModal()">Đóng</button><button class="btn" onclick="askSaveDebtEdit()">Lưu thay đổi</button></span></div>
+  </div>`);
+}
+function askSaveDebtEdit(){ syncEditDom(); if (!__edit.cust) return toast('Vui lòng nhập tên khách.'); const t = editTotals(); const when = new Date(__edit.time); openModal(`<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Lưu thay đổi đơn nợ?</p><div class="line"><span>Khách</span><b>${esc(__edit.cust)}</b></div><div class="line"><span>Ngày giờ mua</span><b>${pad2(when.getDate())}/${pad2(when.getMonth()+1)}/${when.getFullYear()} ${localTimeStr(__edit.time)}</b></div><div class="line"><span>Số món</span><b>${__edit.items.reduce((a,i) => a + i.qty, 0)}</b></div><div class="line"><span>Tổng cộng mới</span><b class="price">${fmt(t.total)}</b></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="renderEdit()">Quay lại sửa</button><button class="btn" onclick="confirmSaveDebtEdit()">Xác nhận lưu</button></div></div>`); }
+function confirmSaveDebtEdit(){ closeModal(); const o = S.orders.find(x => x.id === __edit.id); if (!o) return; syncEditDom(); o.cust = __edit.cust; o.time = __edit.time; if (!editHasPay(o.id)) { const t = editTotals(); o.items = __edit.items.map(i => ({code:i.code, name:i.name, price:i.price, qty:i.qty})); o.sub = t.sub; o.disc = t.disc; o.total = t.total; } save(); __edit = null; toast('Đã lưu thay đổi đơn nợ.'); viewDebt(); }
 </script>
 </body>
 </html>
