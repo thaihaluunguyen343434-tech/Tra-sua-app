@@ -976,7 +976,7 @@ function viewDebt(){
   const v = debtViewMode();
   const paid = paidDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || 'Khách chưa ghi tên')}</b> · ${o.id} · ${o.lastPay ? fdt(o.lastPay.time) : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(o.total)}</b><button class="btn" onclick="askChotDebt('${o.id}')">Chốt xóa công nợ</button></span></div>`).join('') || '<div class="muted">Chưa có khoản nào thanh toán xong.</div>';
   const closed = closedDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || '')}</b></span><span>${new Date(o.closedAt || o.time).toLocaleDateString('vi-VN')} · ${fmt(o.total)}</span></div>`).join('') || '<div class="muted">Chưa có khoản nào được chốt.</div>';
-  const hist = allPayments().slice().sort((a,b) => a.time < b.time ? 1 : -1).slice(0, 30).map(p => `<div class="line"><span>${fdt(p.time)} · <b>${esc(p.cust || '')}</b> · ${esc(p.method)}${p.orderId ? ' · ' + p.orderId : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(p.amount)}</b><button class="btn ghost" onclick="openUndoPayment('${p.id}')">Thu hồi</button>${p.orderId ? `<button class="btn danger" onclick="askDeleteDebtHist('${p.id}')">Xóa đơn</button>` : ''}</span></div>`).join('') || '<div class="muted">Chưa có khoản thu nợ nào.</div>';
+  const hist = allPayments().slice().sort((a,b) => a.time < b.time ? 1 : -1).slice(0, 30).map(p => `<div class="line"><span>${fdt(p.time)} · <b>${esc(p.cust || '')}</b> · ${esc(p.method)}${p.orderId ? ' · ' + p.orderId : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(p.amount)}</b><button class="btn ghost" onclick="openUndoPayment('${p.id}')">Thu hồi</button>${p.orderId && !((S.orders.find(x => x.id === p.orderId)) || {}).debtDeleted ? `<button class="btn danger" onclick="askDeleteDebtHist('${p.id}')">Xóa đơn</button>` : ''}</span></div>`).join('') || '<div class="muted">Chưa có khoản thu nợ nào.</div>';
   $('view').innerHTML = `<div class="stats"><div class="stat"><span>Tổng nợ chưa thu</span><b class="price">${fmt(total)}</b></div><div class="stat"><span>Số đơn còn nợ</span><b>${list.length}</b></div><div class="stat"><span>Quá hạn (từ ${DEBT_DAYS} ngày)</span><b class="bad">${over}</b></div></div>` +
     `<div class="card"><p class="sec-title">Tìm và gộp đơn nợ</p><input id="debtSearch" placeholder="Nhập tên khách..." value="${esc(S.ui.debtQ || '')}" oninput="setDebtQ(this.value)"><div class="row" style="margin-top:8px"><button class="chip ${v==='customer'?'on':''}" onclick="setDebtView('customer')">Gộp theo khách</button><button class="chip ${v==='day'?'on':''}" onclick="setDebtView('day')">Theo ngày</button></div></div>` +
     `<div id="debtList"></div>` +
@@ -1416,6 +1416,35 @@ function expenseDayCardHTML(){
 }
 const __viewCashBase3 = viewCash;
 viewCash = function(){ __viewCashBase3(); $('view').insertAdjacentHTML('beforeend', expenseDayCardHTML()); };
+
+/* ===== Lưu giao diện toàn app và khôi phục giao diện đã lưu hoặc mặc định ===== */
+const LOOK_KEYS = {theme:'nguyen-pos-theme', shape:'nguyen-pos-shape', fx:'nguyen-pos-fx', bg:'nguyen-pos-bg', bgTone:'nguyen-pos-bg-tone', logo:'nguyen-pos-logo'};
+const LOOK_SLOTS_KEY = 'nguyen-pos-looks';
+function lookSnapshot(){ const o = {}; Object.entries(LOOK_KEYS).forEach(([k, key]) => { const v = localStorage.getItem(key); if (v !== null) o[k] = v; }); o.shopName = S.shopName || ''; return o; }
+function lookApply(o){ Object.entries(LOOK_KEYS).forEach(([k, key]) => { if (o[k] !== undefined) localStorage.setItem(key, o[k]); else localStorage.removeItem(key); }); S.shopName = o.shopName || ''; save(); location.reload(); }
+function getLookSlots(){ try { return JSON.parse(localStorage.getItem(LOOK_SLOTS_KEY) || '[]'); } catch(e) { return []; } }
+function setLookSlots(a){ try { localStorage.setItem(LOOK_SLOTS_KEY, JSON.stringify(a)); return true; } catch(e) { return false; } }
+function saveLookSlot(){
+  const inp = document.getElementById('lookName'); let name = ((inp && inp.value) || '').trim();
+  const list = getLookSlots(); if (list.length >= 6) return toast('Đã đủ 6 giao diện đã lưu, hãy xóa bớt.');
+  const now = new Date(); if (!name) name = 'Giao diện ' + pad2(now.getDate()) + '/' + pad2(now.getMonth()+1) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  list.unshift({ name: name, at: now.toISOString(), data: lookSnapshot() });
+  if (setLookSlots(list)) toast('Đã lưu giao diện "' + name + '".'); else toast('Không đủ bộ nhớ để lưu giao diện.');
+  viewBackup();
+}
+function askRestoreLook(i){ const l = getLookSlots()[i]; if (!l) return; openModal('<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Khôi phục giao diện đã lưu?</p><div class="line"><span>Tên</span><b>' + esc(l.name) + '</b></div><div class="line"><span>Lưu lúc</span><span>' + new Date(l.at).toLocaleDateString('vi-VN') + ' ' + hm(l.at) + '</span></div><div class="muted" style="margin-top:8px">Màu, độ mờ, hình dạng, neon, ảnh nền, logo và tên quán sẽ quay về lúc đã lưu. Dữ liệu đơn hàng không thay đổi.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="confirmRestoreLook(' + i + ')">Xác nhận khôi phục</button></div></div>'); }
+function confirmRestoreLook(i){ closeModal(); const l = getLookSlots()[i]; if (!l) return; lookApply(l.data); }
+function askDeleteLook(i){ const l = getLookSlots()[i]; if (!l) return; openModal('<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Xóa giao diện đã lưu?</p><div class="line"><span>Tên</span><b>' + esc(l.name) + '</b></div><div class="muted" style="margin-top:8px">Chỉ xóa bản lưu giao diện này, không ảnh hưởng giao diện hiện tại.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn danger" onclick="confirmDeleteLook(' + i + ')">Xác nhận xóa</button></div></div>'); }
+function confirmDeleteLook(i){ closeModal(); const list = getLookSlots(); list.splice(i, 1); setLookSlots(list); toast('Đã xóa giao diện đã lưu.'); viewBackup(); }
+function askResetLook(){ openModal('<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Khôi phục giao diện mặc định?</p><div class="muted">Tất cả màu, độ mờ, hình dạng, neon, hiệu ứng, ảnh nền, logo và tên quán sẽ về mặc định. Dữ liệu đơn hàng không thay đổi. Các giao diện đã lưu vẫn được giữ.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn danger" onclick="confirmResetLook()">Xác nhận về mặc định</button></div></div>'); }
+function confirmResetLook(){ closeModal(); lookApply({}); }
+const __viewBackupLook = viewBackup;
+viewBackup = function(){
+  __viewBackupLook();
+  const list = getLookSlots();
+  const rows = list.map((l, i) => '<div class="line"><span><b>' + esc(l.name) + '</b><br><span class="muted">' + new Date(l.at).toLocaleDateString('vi-VN') + ' ' + hm(l.at) + '</span></span><span class="row" style="margin:0"><button class="btn ghost" onclick="askRestoreLook(' + i + ')">Khôi phục</button><button class="btn danger" onclick="askDeleteLook(' + i + ')">Xóa</button></span></div>').join('') || '<div class="muted">Chưa có giao diện nào được lưu.</div>';
+  $('view').insertAdjacentHTML('beforeend', '<div class="card section"><p class="sec-title">Giao diện đã lưu</p><p class="muted">Lưu toàn bộ màu, độ mờ, hình dạng, neon, hiệu ứng, ảnh nền, logo và tên quán. Tối đa 6 bản.</p><div class="row"><input id="lookName" placeholder="Tên giao diện (không bắt buộc)" style="flex:1"><button class="btn" onclick="saveLookSlot()">Lưu giao diện hiện tại</button></div><div style="margin-top:8px">' + rows + '</div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="askResetLook()">Khôi phục giao diện mặc định toàn app</button></div></div>');
+};
 </script>
 </body>
 </html>
