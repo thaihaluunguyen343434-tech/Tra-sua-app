@@ -1340,6 +1340,82 @@ const __addItemNewBase = addItemNew;
 addItemNew = function(){ __addItemNewBase(); sortMenu(); renumberAll(); save(); if (S.ui.tab === 'menu') viewMenu(); if ($('grid')) renderGrid(); };
 const __editItemBase = editItem;
 editItem = function(i, k, v){ __editItemBase(i, k, v); if (k === 'g') { sortMenu(); renumberAll(); save(); if (S.ui.tab === 'menu') viewMenu(); if ($('grid')) renderGrid(); } };
+
+/* ===== Đơn hàng: tổng ly và tổng tiền trong ngày, xem lại chi tiết bất cứ lúc nào ===== */
+function daySummaryData(d){
+  const acts = dayOrders(d).filter(o => o.status === 'active');
+  const items = {};
+  acts.forEach(o => o.items.forEach(i => { const k = i.name; items[k] = items[k] || {q:0, r:0, topping: false}; items[k].q += i.qty; items[k].r += i.price * i.qty; const m = MENU.find(x => x.c === i.code); if (m && m.g === 'Topping') items[k].topping = true; }));
+  return { acts: acts, items: items, cups: acts.reduce((a,o) => a + cupsOf(o), 0), total: sumKey(acts, 'total') };
+}
+function showDaySummary(){
+  const d = S.ui.date; const data = daySummaryData(d);
+  const itemRows = Object.entries(data.items).sort((a,b) => b[1].r - a[1].r).map(([n,v]) => `<div class="line"><span>${esc(n)}${v.topping ? ' <span class="muted">(topping)</span>' : ''} ×${v.q}</span><span>${fmt(v.r)}</span></div>`).join('') || '<div class="muted">Chưa có đơn trong ngày.</div>';
+  const orderRows = data.acts.slice().sort((a,b) => a.time < b.time ? -1 : 1).map(o => `<div class="card" style="margin-top:8px"><div class="line" style="border:0"><b>${esc(o.cust || o.loc)}</b><span class="muted">${o.id} · ${hm(o.time)}</span></div><div class="muted">${esc(o.pay)} · ${esc(o.loc)}</div>${o.items.map(i => `<div class="line"><span>${esc(i.name)} ×${i.qty}</span><span>${fmt(i.price*i.qty)}</span></div>`).join('')}<div class="line"><b>Tổng đơn</b><b class="price">${fmt(o.total)}</b></div></div>`).join('') || '';
+  const parts = d.split('-');
+  openModal(`<div class="card" style="width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto"><p class="sec-title">Chi tiết ngày ${parts[2]}/${parts[1]}/${parts[0]}</p>
+    <div class="line"><span>Số đơn</span><b>${data.acts.length}</b></div>
+    <div class="line"><span>Tổng ly (không tính topping)</span><b>${data.cups}</b></div>
+    <div class="line"><b>Tổng tiền</b><b class="price">${fmt(data.total)}</b></div>
+    <p class="sec-title" style="margin-top:12px">Theo món</p>${itemRows}
+    <p class="sec-title" style="margin-top:12px">Từng đơn</p>${orderRows || '<div class="muted">Không có đơn.</div>'}
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Đóng</button></div></div>`);
+}
+const __viewOrdersBase = viewOrders;
+viewOrders = function(){
+  __viewOrdersBase();
+  const data = daySummaryData(S.ui.date);
+  const box = `<div class="card section" style="margin-bottom:8px"><p class="sec-title">Tổng trong ngày</p><div class="stats"><div class="stat"><span>Tổng ly bán</span><b>${data.cups}</b></div><div class="stat"><span>Tổng tiền đơn</span><b class="price">${fmt(data.total)}</b></div></div><div class="row" style="margin-top:8px"><button class="btn ghost" onclick="showDaySummary()">Xem chi tiết ngày</button></div></div>`;
+  $('view').insertAdjacentHTML('afterbegin', box);
+};
+
+/* ===== Thu chi theo ngày; Doanh thu & ca: so sánh, tổng gồm thu nợ, món bán chạy theo kỳ ===== */
+function isoAddDays(key, n){ const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); }
+function periodMatch(kind, key){ return k => kind === 'day' ? k === key : kind === 'month' ? k.slice(0,7) === key : k.slice(0,4) === key; }
+function prevPeriodKey(kind, key){ if (kind === 'day') return isoAddDays(key, -1); if (kind === 'month') { const parts = key.split('-').map(Number); const d = new Date(parts[0], parts[1] - 2, 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); } return String(Number(key) - 1); }
+function revStats(kind, key){
+  const match = periodMatch(kind, key);
+  const ord = S.orders.filter(o => o.status === 'active' && match(dayKey(o.time)));
+  const cash = sumKey(ord.filter(o => o.pay !== DEBT), 'total');
+  const debt = sumKey(ord.filter(o => o.pay === DEBT), 'total');
+  const coll = allPayments().filter(p => match(dayKey(p.time))).reduce((a,p) => a + p.amount, 0);
+  return { ord: ord, sales: sumKey(ord, 'total'), cash: cash, debt: debt, coll: coll, full: cash + debt + coll, cups: ord.reduce((a,o) => a + cupsOf(o), 0) };
+}
+function evalChange(cur, prev){ if (!prev) return { pct: null, label: cur > 0 ? 'Mới phát sinh' : 'Chưa có dữ liệu' }; const pct = (cur - prev) / prev * 100; const label = pct >= 20 ? 'Tăng mạnh' : pct > 0 ? 'Tăng' : pct === 0 ? 'Ổn định' : pct > -20 ? 'Giảm' : 'Giảm mạnh'; return { pct: pct, label: label }; }
+function compareCardHTML(){
+  const d = S.ui.date; const keys = { day: d, month: d.slice(0,7), year: d.slice(0,4) }; const names = { day: 'Ngày', month: 'Tháng', year: 'Năm' };
+  const rows = ['day','month','year'].map(kind => { const cur = revStats(kind, keys[kind]); const prev = revStats(kind, prevPeriodKey(kind, keys[kind])); const ev = evalChange(cur.sales, prev.sales); const col = ev.pct === null ? 'muted' : ev.pct >= 0 ? 'ok' : 'bad'; return '<tr><td>' + names[kind] + ' ' + keys[kind] + '</td><td class="num">' + fmt(cur.sales) + '</td><td class="num">' + fmt(prev.sales) + '</td><td class="num ' + col + '">' + (ev.pct === null ? '—' : (ev.pct > 0 ? '+' : '') + ev.pct.toFixed(1) + '%') + '</td><td>' + ev.label + '</td></tr>'; }).join('');
+  return '<div class="card section"><p class="sec-title">So sánh và đánh giá doanh thu</p><div style="overflow-x:auto"><table><thead><tr><th>Kỳ</th><th class="num">Doanh thu</th><th class="num">Kỳ trước</th><th class="num">Thay đổi</th><th>Đánh giá</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+function fullRevCardHTML(){
+  const d = S.ui.date; const day = revStats('day', d), m = revStats('month', d.slice(0,7)), y = revStats('year', d.slice(0,4));
+  const row = (name, s) => '<tr><td>' + name + '</td><td class="num">' + fmt(s.cash) + '</td><td class="num">' + fmt(s.debt) + '</td><td class="num">' + fmt(s.coll) + '</td><td class="num"><b class="price">' + fmt(s.full) + '</b></td></tr>';
+  return '<div class="card section"><p class="sec-title">Tổng doanh thu gồm thực thu, nợ phát sinh và thu nợ</p><div style="overflow-x:auto"><table><thead><tr><th>Kỳ</th><th class="num">Thực thu</th><th class="num">Nợ phát sinh</th><th class="num">Thu nợ</th><th class="num">Tổng</th></tr></thead><tbody>' + row('Ngày ' + d, day) + row('Tháng ' + d.slice(0,7), m) + row('Năm ' + d.slice(0,4), y) + '</tbody></table></div><p class="muted" style="margin-top:6px">Thu nợ là khoản khách trả trong kỳ, có thể là nợ của các ngày trước.</p></div>';
+}
+function topItemsRows(kind, key){
+  const st = revStats(kind, key); const agg = {};
+  st.ord.forEach(o => o.items.forEach(i => { const m = MENU.find(x => x.c === i.code); agg[i.name] = agg[i.name] || { q: 0, r: 0, top: !!(m && m.g === 'Topping') }; agg[i.name].q += i.qty; agg[i.name].r += i.price * i.qty; }));
+  return Object.entries(agg).sort((a,b) => (b[1].q - a[1].q) || (b[1].r - a[1].r)).slice(0, 15).map(([n,v], idx) => '<tr><td>' + (idx+1) + '</td><td>' + esc(n) + (v.top ? ' <span class="muted">(topping)</span>' : '') + '</td><td class="num">' + v.q + '</td><td class="num">' + fmt(v.r) + '</td></tr>').join('') || '<tr><td colspan="4" class="muted">Chưa có dữ liệu.</td></tr>';
+}
+function topItemsCardHTML(){
+  const d = S.ui.date; const blocks = [['theo ngày ' + d, 'day', d], ['theo tháng ' + d.slice(0,7), 'month', d.slice(0,7)], ['theo năm ' + d.slice(0,4), 'year', d.slice(0,4)]];
+  return blocks.map(([title, kind, key]) => '<div class="card section"><p class="sec-title">Món bán chạy ' + title + '</p><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Món</th><th class="num">Số lượng ly</th><th class="num">Doanh thu</th></tr></thead><tbody>' + topItemsRows(kind, key) + '</tbody></table></div></div>').join('');
+}
+const __viewRevBase3 = viewRev;
+viewRev = function(){ __viewRevBase3(); $('view').insertAdjacentHTML('beforeend', fullRevCardHTML() + compareCardHTML() + topItemsCardHTML()); };
+function showExpenseDay(k){
+  const list = (S.expenses || []).filter(e => e.date === k); const tot = sumKey(list, 'amount'); const parts = k.split('-');
+  const rows = list.map(e => '<div class="line"><span>' + esc(e.desc) + ' <span class="muted">· ' + esc(e.method) + (e.note ? ' · ' + esc(e.note) : '') + '</span></span><b class="bad">' + fmt(e.amount) + '</b></div>').join('') || '<div class="muted">Không có khoản chi.</div>';
+  openModal('<div class="card" style="width:100%;max-width:480px;margin:0 auto;max-height:88vh;overflow:auto"><p class="sec-title">Chi ngày ' + parts[2] + '/' + parts[1] + '/' + parts[0] + '</p>' + rows + '<div class="line" style="margin-top:8px"><b>Tổng chi</b><b class="bad">' + fmt(tot) + '</b></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Đóng</button></div></div>');
+}
+function expenseDayCardHTML(){
+  const m = S.ui.cashMonth || dayKey(new Date()).slice(0,7); const days = {};
+  (S.expenses || []).filter(e => e.date.slice(0,7) === m).forEach(e => { days[e.date] = (days[e.date] || 0) + e.amount; });
+  const keys = Object.keys(days).sort().reverse();
+  return '<div class="card section"><p class="sec-title">Tổng chi theo ngày trong tháng ' + m + '</p>' + (keys.map(k => '<div class="line"><span>' + k.split('-').reverse().join('/') + '</span><span class="row" style="margin:0"><b class="bad">' + fmt(days[k]) + '</b><button class="btn ghost" onclick="showExpenseDay(\'' + k + '\')">Xem chi tiết</button></span></div>').join('') || '<div class="muted">Chưa có khoản chi trong tháng.</div>') + '</div>';
+}
+const __viewCashBase3 = viewCash;
+viewCash = function(){ __viewCashBase3(); $('view').insertAdjacentHTML('beforeend', expenseDayCardHTML()); };
 </script>
 </body>
 </html>
