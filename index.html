@@ -1445,6 +1445,20 @@ viewBackup = function(){
   const rows = list.map((l, i) => '<div class="line"><span><b>' + esc(l.name) + '</b><br><span class="muted">' + new Date(l.at).toLocaleDateString('vi-VN') + ' ' + hm(l.at) + '</span></span><span class="row" style="margin:0"><button class="btn ghost" onclick="askRestoreLook(' + i + ')">Khôi phục</button><button class="btn danger" onclick="askDeleteLook(' + i + ')">Xóa</button></span></div>').join('') || '<div class="muted">Chưa có giao diện nào được lưu.</div>';
   $('view').insertAdjacentHTML('beforeend', '<div class="card section"><p class="sec-title">Giao diện đã lưu</p><p class="muted">Lưu toàn bộ màu, độ mờ, hình dạng, neon, hiệu ứng, ảnh nền, logo và tên quán. Tối đa 6 bản.</p><div class="row"><input id="lookName" placeholder="Tên giao diện (không bắt buộc)" style="flex:1"><button class="btn" onclick="saveLookSlot()">Lưu giao diện hiện tại</button></div><div style="margin-top:8px">' + rows + '</div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="askResetLook()">Khôi phục giao diện mặc định toàn app</button></div></div>');
 };
+
+/* ===== Doanh thu và tiền thực nhận: không đếm trùng khoản thu nợ cũ ===== */
+function fullRevCardHTML(){
+  const d = S.ui.date; const day = revStats('day', d), m = revStats('month', d.slice(0,7)), y = revStats('year', d.slice(0,4));
+  const row = (name, s) => '<tr><td>' + name + '</td><td class="num">' + fmt(s.cash) + '</td><td class="num">' + fmt(s.debt) + '</td><td class="num"><b class="price">' + fmt(s.cash + s.debt) + '</b></td><td class="num">' + fmt(s.coll) + '</td><td class="num"><b>' + fmt(s.cash + s.coll) + '</b></td></tr>';
+  return '<div class="card section"><p class="sec-title">Doanh thu và tiền thực nhận</p><div style="overflow-x:auto"><table><thead><tr><th>Kỳ</th><th class="num">Thực thu bán</th><th class="num">Nợ phát sinh</th><th class="num">Doanh thu ghi nhận</th><th class="num">Thu nợ</th><th class="num">Tiền thực nhận</th></tr></thead><tbody>' + row('Ngày ' + d, day) + row('Tháng ' + d.slice(0,7), m) + row('Năm ' + d.slice(0,4), y) + '</tbody></table></div><p class="muted" style="margin-top:6px">Doanh thu ghi nhận = bán trực tiếp + đơn nợ phát sinh trong kỳ (không cộng khoản thu nợ cũ để tránh đếm trùng). Tiền thực nhận = bán trực tiếp + khách trả nợ trong kỳ.</p></div>';
+}
+
+/* ===== Thanh toán: một khoản thu chỉ được tính một lần; đơn đã hủy không tính thu ===== */
+function allPayments(){
+  const payments = (S.payments || []).filter(p => { if (!p.orderId) return true; const o = S.orders.find(x => x.id === p.orderId); return !o || o.status === 'active'; });
+  const legacy = S.orders.filter(o => o.status === 'active' && o.pay === DEBT && o.paid && o.paidAt && !(S.payments || []).some(p => p.orderId === o.id)).map(o => ({ id: 'legacy-' + o.id, time: o.paidAt, amount: o.total, method: o.paidMethod || 'Tiền mặt', cust: o.cust, orderId: o.id, note: '' }));
+  return payments.concat(legacy);
+}
 </script>
 </body>
 </html>
