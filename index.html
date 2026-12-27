@@ -215,6 +215,45 @@ header.has-logo h1{font-size:30px!important;font-weight:700!important;line-heigh
 
 /* ===== Tên quán to hơn để lấp khoảng trống bên cạnh logo ===== */
 header.has-logo h1{font-size:44px!important;font-weight:800!important;line-height:1.05!important;letter-spacing:.5px}
+/* ===== Liquid Glass Swipe (port) ===== */
+.lg-host{position:relative!important}
+.lg-host > button{position:relative;z-index:1}
+.lg-thumb{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.28) 48%,rgba(255,255,255,.4) 100%);backdrop-filter:blur(14px) saturate(190%);-webkit-backdrop-filter:blur(12px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 26px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 6px rgba(255,255,255,.25);transition:transform .5s cubic-bezier(.25,1.1,.4,1),width .45s cubic-bezier(.25,1.1,.4,1),height .45s cubic-bezier(.25,1.1,.4,1)}
+.lg-thumb.lg-drag{transition:transform .08s linear,width .2s ease,height .2s ease;box-shadow:0 18px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,1)}
+.lg-host > button.lg-on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--lg-sel,#111)!important;font-weight:700!important}
+.lg-host > button.lg-on.on{color:var(--lg-sel,#111)!important}
+body.ios-look .lg-host{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(20px) saturate(180%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:999px!important;padding:4px!important;box-shadow:0 8px 24px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.9)!important}
+body.ios-look .lg-host > button{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+body.ios-look .lg-thumb{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.55))!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 10px 22px rgba(0,0,0,.14),inset 0 0 0 1px rgba(255,255,255,.7),inset 0 3px 8px rgba(255,255,255,.9)!important}
+body.ios-look .lg-host > button.lg-on{color:var(--lg-sel,#0a84ff)!important}
+.lg-host{touch-action:pan-y}
+.lg-host > button{transition:transform .25s cubic-bezier(.22,1,.36,1),color .2s ease}
+.lg-host > button.lg-on{color:var(--lg-sel,#0a84ff)!important;font-weight:700!important;transform:scale(1.08)}
+
+/* ===== Thanh chọn: viên kính chỉ phóng to chữ, không đổi màu, không đậm, không viền neon ===== */
+.lg-host > button.lg-on{color:inherit!important;font-weight:inherit!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important;transform:scale(1.14)!important;text-shadow:none!important}
+.lg-host > button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:inherit!important;font-weight:inherit!important}
+nav.lg-host > button.on,#nav.lg-host > button.on,#locs.lg-host > button.on,#groups.lg-host > button.on{background:transparent!important;box-shadow:none!important;text-shadow:none!important}
+.lg-thumb{background:rgba(255,255,255,.28)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 8px 18px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.85)!important}
+
+/* ===== Bỏ nền xanh của nút đang chọn (chỉ viên kính đánh dấu lựa chọn) ===== */
+button.on:not(.btn), .chip.on:not(.btn){background:transparent!important;background-color:transparent!important;box-shadow:none!important;border-color:transparent!important}
+.lg-host{z-index:0}
+.lg-host > .lg-thumb{z-index:0;pointer-events:none}
+.lg-host > button{z-index:1}
+
+/* ===== Xóa khung xanh nhạt xuất hiện sau khi bấm (tap highlight và viền focus) ===== */
+*{-webkit-tap-highlight-color:transparent!important}
+button:focus,button:focus-visible,button:active{outline:none!important}
+button:focus:not(:focus-visible){outline:none!important;box-shadow:none}
+
+/* ===== Bản thống nhất: chữ đồng nhất, không viền chữ, viên kính tinh tế ===== */
+.lg-host{background:transparent!important}
+.lg-host > button,.lg-host > button *{-webkit-text-stroke:0!important;text-shadow:none!important}
+.lg-host > button{color:var(--t-ink,#1d1d1f)!important;font-weight:500!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:transform .3s cubic-bezier(.22,1,.36,1),font-weight .2s ease!important}
+.lg-host > button.on,.lg-host > button.lg-on{font-weight:600!important;color:var(--t-ink,#1d1d1f)!important}
+.lg-host > button.lg-on{transform:scale(1.06)!important}
+.lg-thumb{background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16))!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.75)!important;backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdrop-filter:blur(14px) saturate(160%)!important}
 </style>
 </head>
 <body>
@@ -1459,6 +1498,105 @@ function allPayments(){
   const legacy = S.orders.filter(o => o.status === 'active' && o.pay === DEBT && o.paid && o.paidAt && !(S.payments || []).some(p => p.orderId === o.id)).map(o => ({ id: 'legacy-' + o.id, time: o.paidAt, amount: o.total, method: o.paidMethod || 'Tiền mặt', cust: o.cust, orderId: o.id, note: '' }));
   return payments.concat(legacy);
 }
+
+/* ===== Liquid Glass Swipe Navigation (khóa theo hàng ngang, không giật) ===== */
+(function(){
+  const PAY = ['Tiền mặt','Chuyển khoản','Thanh toán sau'];
+  const ACT = /^\s*[+✎−\-]|Thêm tab|Đổi số tab|Xóa tab/;
+  const THRESH = 6;
+  function hosts(){
+    const list = ['#nav','#locs','#groups'].map(q => document.querySelector(q)).filter(Boolean);
+    document.querySelectorAll('button').forEach(b => { const t = b.textContent.trim(); if (PAY.includes(t) && b.parentElement && !list.includes(b.parentElement)) list.push(b.parentElement); });
+    return list;
+  }
+  function items(c){ return Array.from(c.children).filter(el => el.tagName === 'BUTTON' && !el.classList.contains('lg-thumb') && !ACT.test(el.textContent)); }
+  function thumb(c){ return c.querySelector(':scope > .lg-thumb'); }
+  function geo(b){ return { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }; }
+  function paint(th, g, scale, anim){
+    th.style.transition = anim ? '' : 'none';
+    th.style.boxSizing = 'border-box';
+    th.style.width = g.w + 'px'; th.style.height = g.h + 'px';
+    th.style.transform = 'translate3d(' + g.x + 'px,' + g.y + 'px,0) scale(' + scale + ')';
+  }
+  function mark(c, b){ items(c).forEach(x => x.classList.toggle('lg-on', x === b)); }
+  function rowOf(c, b){ return items(c).filter(x => Math.abs(x.offsetTop - b.offsetTop) < 3); }
+  function pickInRow(row, lx){
+    let best = null;
+    row.forEach(b => { if (lx >= b.offsetLeft && lx <= b.offsetLeft + b.offsetWidth) best = b; });
+    if (best) return best;
+    let bd = Infinity; row.forEach(b => { const L = b.offsetLeft, R = b.offsetLeft + b.offsetWidth; const d = lx < L ? L - lx : lx > R ? lx - R : 0; if (d < bd) { bd = d; best = b; } });
+    return best;
+  }
+  function currentOn(c){ const list = items(c); return list.find(b => b.classList.contains('on')) || list[0] || null; }
+  function ensure(c){
+    if (!c.classList.contains('lg-host')) c.classList.add('lg-host');
+    if (!thumb(c)) {
+      const th = document.createElement('div'); th.className = 'lg-thumb'; c.insertBefore(th, c.firstChild);
+      const init = c.__lgG ? c.__lgG : (() => { const b = currentOn(c); return b ? geo(b) : null; })();
+      if (init) paint(th, init, 1, false);
+    }
+    if (c.__lgInit) return; c.__lgInit = true;
+    let s = null, suppress = false, raf = 0, lastE = null;
+    const localX = e => { const cr = c.getBoundingClientRect(); const k = (cr.width / (c.offsetWidth || 1)) || 1; return (e.clientX - cr.left) / k - (c.clientLeft || 0); };
+    const hitBtn = e => { const u = document.elementFromPoint(e.clientX, e.clientY); const b = u && u.closest ? u.closest('button') : null; return b && items(c).includes(b) ? b : null; };
+    function frame(){
+      raf = 0; if (!s || !s.moved || !lastE) return;
+      const th = thumb(c); if (!th || !s.row.length) return;
+      const w = s.row[0].offsetWidth;
+      let x = localX(lastE) - w / 2; x = Math.max(0, Math.min(x, c.clientWidth - w));
+      paint(th, { x: x, y: s.rowTop, w: w, h: s.row[0].offsetHeight }, 1.12, false);
+      const pick = pickInRow(s.row, x + w / 2);
+      if (pick && pick !== s.cur) { s.cur = pick; mark(c, pick); }
+    }
+    c.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const start = hitBtn(e) || currentOn(c);
+      if (!start) return;
+      s = { x0: e.clientX, y0: e.clientY, moved: false, cur: start, row: rowOf(c, start), rowTop: start.offsetTop };
+      try { c.setPointerCapture(e.pointerId); } catch(err) {}
+    });
+    c.addEventListener('pointermove', e => {
+      if (!s) return;
+      if (!s.moved) { if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < THRESH) return; s.moved = true; c.classList.add('lg-dragging'); }
+      lastE = e; if (!raf) raf = requestAnimationFrame(frame);
+    });
+    function end(e){
+      if (!s) return; const st = s; s = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      c.classList.remove('lg-dragging');
+      if (!st.moved) return;
+      let target = st.cur;
+      if (e && st.row.length) { const w = st.row[0].offsetWidth; let x = localX(e) - w / 2; target = pickInRow(st.row, x + w / 2) || target; }
+      if (!target) return;
+      const th = thumb(c); const g = geo(target);
+      c.__lgG = g; mark(c, target);
+      suppress = true;
+      let done = false; const go = () => { if (done) return; done = true; suppress = false; target.click(); };
+      if (th) { paint(th, g, 1, true); th.addEventListener('transitionend', go, { once: true }); }
+      setTimeout(go, 420);
+    }
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', () => end(null));
+    c.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  function sync(){
+    hosts().forEach(c => {
+      ensure(c);
+      if (c.classList.contains('lg-dragging')) return;
+      const cur = currentOn(c); if (!cur) return;
+      const g = geo(cur); c.__lgG = g; const th = thumb(c);
+      if (th) paint(th, g, 1, true);
+      mark(c, cur);
+    });
+  }
+  let raf = 0;
+  function queue(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(sync); }
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', queue);
+  document.addEventListener('DOMContentLoaded', queue);
+  queue();
+})();
+
 </script>
 </body>
 </html>
