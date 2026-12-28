@@ -268,6 +268,10 @@ body .lg-host > .lg-thumb{background:transparent!important;backdrop-filter:none!
 body .lg-host.lg-dragging > .lg-thumb{background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16))!important;backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdrop-filter:blur(14px) saturate(160%)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.75)!important}
 /* ===== Tab đang chọn giữ cùng màu chữ với tab khác (không đổi đen khi viên kính đứng im) ===== */
 body .lg-host > button,body .lg-host > button.on,body .lg-host > button.lg-on,body .lg-host > button.on.lg-on{color:var(--t-ink,#1d1d1f)!important;text-shadow:none!important}
+/* ===== Tiêu đề nổi trên nội dung: thu nhỏ không làm đổi khung cuộn (hết giật) ===== */
+body{position:relative!important}
+header{position:absolute!important;top:0;left:0;right:0;z-index:20}
+#view::before{content:"";display:block;flex:none;height:var(--hdr-h,120px)}
 </style>
 </head>
 <body>
@@ -1615,13 +1619,19 @@ function allPayments(){
 
 </script>
 <script>
-/* Thu nhỏ tiêu đề khi cuộn xuống; mở lại khi cuộn về đầu. Hai ngưỡng khác nhau để không chớp. */
+/* Thu nhỏ tiêu đề khi cuộn xuống; mở lại khi cuộn về đầu. Hai ngưỡng để không chớp.
+   Tiêu đề nổi trên nội dung, nên thu nhỏ không đổi kích thước khung cuộn. */
 (function(){
   const hdr = document.querySelector('header');
   const view = document.getElementById('view');
   if (!hdr || !view) return;
   const ON = 40, OFF = 12;
   let compact = false, raf = 0;
+  function setH(){
+    if (compact) return;
+    if (hdr.getAnimations({ subtree: true }).length) return;
+    document.body.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+  }
   function check(){
     raf = 0;
     const y = view.scrollTop;
@@ -1629,6 +1639,10 @@ function allPayments(){
     else if (compact && y <= OFF) { compact = false; hdr.classList.remove('hdr-compact'); }
   }
   view.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+  hdr.addEventListener('transitionend', e => { if (e.target === hdr) setH(); });
+  if (window.ResizeObserver) new ResizeObserver(setH).observe(hdr);
+  window.addEventListener('load', setH);
+  setH();
   check();
 })();
 </script>
