@@ -271,7 +271,7 @@ body .lg-host > button,body .lg-host > button.on,body .lg-host > button.lg-on,bo
 /* ===== Tiêu đề nổi trên nội dung: thu nhỏ không làm đổi khung cuộn (hết giật) ===== */
 body{position:relative!important}
 header{position:absolute!important;top:0;left:0;right:0;z-index:20}
-#view::before{content:"";display:block;flex:none;height:var(--hdr-h,120px)}
+#view::before{content:"";display:block;flex:none;height:calc(var(--hdr-h,120px) + 14px)}
 </style>
 </head>
 <body>
