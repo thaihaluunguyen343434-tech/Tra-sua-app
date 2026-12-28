@@ -254,6 +254,18 @@ button:focus:not(:focus-visible){outline:none!important;box-shadow:none}
 .lg-host > button.on,.lg-host > button.lg-on{font-weight:600!important;color:var(--t-ink,#1d1d1f)!important}
 .lg-host > button.lg-on{transform:scale(1.06)!important}
 .lg-thumb{background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16))!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.75)!important;backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdrop-filter:blur(14px) saturate(160%)!important}
+
+/* ===== Tiêu đề thu nhỏ khi cuộn xuống (có ngưỡng, không chớp) ===== */
+header,header h1,.brand-row,.brand-row img{transition:padding .25s cubic-bezier(.22,1,.36,1),font-size .25s cubic-bezier(.22,1,.36,1),line-height .25s ease,width .25s cubic-bezier(.22,1,.36,1),height .25s cubic-bezier(.22,1,.36,1),gap .25s cubic-bezier(.22,1,.36,1),border-radius .25s ease}
+header.hdr-compact{padding-top:6px!important;padding-bottom:6px!important}
+header.hdr-compact .brand-row{gap:8px!important}
+header.hdr-compact .brand-row img{width:40px!important;height:40px!important;border-radius:10px!important}
+header.hdr-compact h1{font-size:18px!important;line-height:1.1!important;font-weight:700!important;letter-spacing:0!important}
+
+/* ===== Viên kính: trong suốt khi đứng im, khớp mục đã chọn, mép viền mờ nhẹ ===== */
+body .lg-host > button.lg-on{transform:none!important}
+body .lg-host > .lg-thumb{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:inset 0 0 6px rgba(255,255,255,.28)!important;transition:transform .5s cubic-bezier(.25,1.1,.4,1),width .45s cubic-bezier(.25,1.1,.4,1),height .45s cubic-bezier(.25,1.1,.4,1),background-color .25s ease,box-shadow .25s ease}
+body .lg-host.lg-dragging > .lg-thumb{background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.16))!important;backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdrop-filter:blur(14px) saturate(160%)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.75)!important}
 </style>
 </head>
 <body>
@@ -1543,8 +1555,10 @@ function allPayments(){
       raf = 0; if (!s || !s.moved || !lastE) return;
       const th = thumb(c); if (!th || !s.row.length) return;
       const w = s.row[0].offsetWidth;
-      let x = localX(lastE) - w / 2; x = Math.max(0, Math.min(x, c.clientWidth - w));
-      paint(th, { x: x, y: s.rowTop, w: w, h: s.row[0].offsetHeight }, 1.12, false);
+      const last = s.row[s.row.length - 1];
+      const lo = s.row[0].offsetLeft, hi = Math.max(lo, last.offsetLeft + last.offsetWidth - w);
+      let x = localX(lastE) - w / 2; x = Math.max(lo, Math.min(x, hi));
+      paint(th, { x: x, y: s.rowTop, w: w, h: s.row[0].offsetHeight }, 1, false);
       const pick = pickInRow(s.row, x + w / 2);
       if (pick && pick !== s.cur) { s.cur = pick; mark(c, pick); }
     }
@@ -1597,6 +1611,24 @@ function allPayments(){
   queue();
 })();
 
+</script>
+<script>
+/* Thu nhỏ tiêu đề khi cuộn xuống; mở lại khi cuộn về đầu. Hai ngưỡng khác nhau để không chớp. */
+(function(){
+  const hdr = document.querySelector('header');
+  const view = document.getElementById('view');
+  if (!hdr || !view) return;
+  const ON = 40, OFF = 12;
+  let compact = false, raf = 0;
+  function check(){
+    raf = 0;
+    const y = view.scrollTop;
+    if (!compact && y > ON) { compact = true; hdr.classList.add('hdr-compact'); }
+    else if (compact && y <= OFF) { compact = false; hdr.classList.remove('hdr-compact'); }
+  }
+  view.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+  check();
+})();
 </script>
 </body>
 </html>
