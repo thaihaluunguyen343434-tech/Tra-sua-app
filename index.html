@@ -272,6 +272,8 @@ body .lg-host > button,body .lg-host > button.on,body .lg-host > button.lg-on,bo
 body{position:relative!important}
 header{position:absolute!important;top:0;left:0;right:0;z-index:20}
 #view::before{content:"";display:block;flex:none;height:calc(var(--hdr-h,120px) + 14px)}
+/* ===== Viên kính tiêu đề, nhóm "Mang đi" và nhóm món: cùng kiểu kính mờ khi đứng im ===== */
+body #nav > .lg-thumb,body #locs > .lg-thumb,body #groups > .lg-thumb{background:rgba(255,255,255,.22)!important;backdrop-filter:blur(12px) saturate(160%)!important;-webkit-backdrop-filter:blur(12px) saturate(160%)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 4px 12px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.6)!important}
 </style>
 </head>
 <body>
