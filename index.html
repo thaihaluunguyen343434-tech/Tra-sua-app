@@ -1299,7 +1299,7 @@ viewBackup = function(){
 })();
 
 /* ===== Logo và tên quán: chỉnh kích thước, bật/tắt tên quán, tên nằm dưới logo ===== */
-const BRAND_DEF = { w: 206, h: 188, nameSize: 20, showName: true, fit: 'cover' };
+const BRAND_DEF = { w: 206, h: 188, nameSize: 20, showName: true, fit: 'cover', lock: false };
 function getBrand(){
   try { return Object.assign({}, BRAND_DEF, JSON.parse(localStorage.getItem('nguyen-pos-brand') || '{}')); }
   catch(e) { return Object.assign({}, BRAND_DEF); }
@@ -1310,6 +1310,7 @@ function applyBrand(){
   if (!st) { st = document.createElement('style'); st.id = 'brandstyle'; document.head.appendChild(st); }
   st.textContent =
     'html body header .brand-row img.lb-logo{object-fit:' + (b.fit === 'contain' ? 'contain' : 'cover') + '!important}' +
+    'html body header .brand-row img.lb-logo{transition:filter .5s ease,box-shadow .45s ease!important}' +
     'html body header:not(.hdr-compact) .brand-row img.lb-logo{width:' + b.w + 'px!important;height:' + b.h + 'px!important}' +
     'html body header:not(.hdr-compact) .brand-row{flex-direction:column!important;align-items:flex-start!important;gap:10px!important}' +
     'html body header:not(.hdr-compact) .brand-row h1#shopTitle{font-size:' + b.nameSize + 'px!important;line-height:1.15!important}' +
@@ -1322,16 +1323,40 @@ function brandMaxW(){
   const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
   return Math.max(160, Math.floor((window.innerWidth - 24) / z));
 }
+function brandMaxH(){
+  const h = document.querySelector('header');
+  const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
+  return Math.max(100, Math.floor(Math.min(window.innerHeight * 0.6, window.innerWidth * 1.2) / z));
+}
+function syncBrandSliders(b){
+  [['w', b.w], ['h', b.h], ['nameSize', b.nameSize]].forEach(([k, v]) => {
+    const el = document.querySelector('input[type=range][oninput*="\'' + k + '\'"]');
+    if (el) el.value = v;
+  });
+}
 function setBrand(k, v){
   const b = getBrand();
   if (k === 'showName') {
     const v2 = !!v;
     if (!v2 && !document.querySelector('header .brand-row img')) return toast('Cần có logo thì mới tắt tên quán.');
     b.showName = v2;
-  } else if (k === 'fit') b.fit = v === 'contain' ? 'contain' : 'cover';
-  else b[k] = k === 'w' ? Math.min(brandMaxW(), Math.max(120, Number(v))) : Number(v);
+  }
+  else if (k === 'fit') b.fit = v === 'contain' ? 'contain' : 'cover';
+  else if (k === 'lock') b.lock = !!v;
+  else if (k === 'w' || k === 'h') {
+    const oldW = b.w, oldH = b.h, val = Number(v);
+    if (k === 'w') {
+      b.w = Math.min(brandMaxW(), Math.max(60, val));
+      if (b.lock && oldW) b.h = Math.min(brandMaxH(), Math.max(60, Math.round(b.w * oldH / oldW)));
+    } else {
+      b.h = Math.min(brandMaxH(), Math.max(60, val));
+      if (b.lock && oldH) b.w = Math.min(brandMaxW(), Math.max(60, Math.round(b.h * oldW / oldH)));
+    }
+  }
+  else b[k] = Number(v);
   localStorage.setItem('nguyen-pos-brand', JSON.stringify(b));
   applyBrand();
+  syncBrandSliders(b);
 }
 function resetBrand(){ localStorage.removeItem('nguyen-pos-brand'); applyBrand(); viewBackup(); toast('Đã trả logo và tên quán về mặc định.'); }
 const __viewBackupBrand = viewBackup;
@@ -1341,11 +1366,12 @@ viewBackup = function(){
   $('view').insertAdjacentHTML('beforeend',
     '<div class="card section"><p class="sec-title">Logo và tên quán</p>' +
     '<p class="muted">Chỉnh kích thước logo, cỡ chữ tên quán, hoặc ẩn tên quán để chỉ hiện logo. Tên quán nằm dưới logo.</p>' +
-    '<div class="tune-row"><span>Chiều ngang logo</span><input type="range" min="120" max="' + brandMaxW() + '" value="' + b.w + '" oninput="setBrand(\'w\',this.value)"></div>' +
-    '<div class="tune-row"><span>Chiều cao logo</span><input type="range" min="100" max="280" value="' + b.h + '" oninput="setBrand(\'h\',this.value)"></div>' +
+    '<div class="tune-row"><span>Chiều ngang logo</span><input type="range" min="60" max="' + brandMaxW() + '" value="' + b.w + '" oninput="setBrand(\'w\',this.value)"></div>' +
+    '<div class="tune-row"><span>Chiều cao logo</span><input type="range" min="60" max="' + brandMaxH() + '" value="' + b.h + '" oninput="setBrand(\'h\',this.value)"></div>' +
     '<div class="tune-row"><span>Cỡ chữ tên quán</span><input type="range" min="12" max="36" value="' + b.nameSize + '" oninput="setBrand(\'nameSize\',this.value)"></div>' +
     '<label class="row" style="gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ' + (b.showName ? 'checked' : '') + ' onchange="setBrand(\'showName\',this.checked)"><span>Hiện tên quán</span></label>' +
     '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetBrand()">Trả về mặc định</button></div></div>');
+  $('view').insertAdjacentHTML('beforeend', '<div class="card section"><label class="row" style="gap:8px;align-items:center"><input type="checkbox" ' + (b.lock ? 'checked' : '') + ' onchange="setBrand(&quot;lock&quot;,this.checked)"><span>Giữ tỉ lệ logo: kéo ngang thì chiều cao tự đổi theo, và ngược lại</span></label></div>');
   $('view').insertAdjacentHTML('beforeend', '<div class="card section"><label class="row" style="gap:8px;align-items:center"><input type="checkbox" ' + (b.fit !== 'contain' ? 'checked' : '') + ' onchange="setBrand(&quot;fit&quot;,this.checked?&quot;cover&quot;:&quot;contain&quot;)"><span>Lấp kín khung: phóng ảnh logo cho vừa khung, cắt mép nhẹ. Bỏ tick để giữ toàn bộ logo</span></label></div>');
 };
 /* ===== Logo vừa khung: vẽ lại đúng kích thước hiển thị, giữ tỉ lệ, không méo, không nhòe ===== */
@@ -1408,7 +1434,7 @@ function renderLogo(){
   im.src = src;
 }
 let logoTimer = 0;
-function scheduleLogo(){ clearTimeout(logoTimer); logoTimer = setTimeout(renderLogo, 220); }
+function scheduleLogo(){ clearTimeout(logoTimer); logoTimer = setTimeout(renderLogo, 60); }
 new MutationObserver(scheduleLogo).observe(document.body, { childList: true, subtree: true });
 window.addEventListener('resize', scheduleLogo);
 window.addEventListener('load', scheduleLogo);
