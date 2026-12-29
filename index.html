@@ -655,7 +655,7 @@ function viewDebt(){
   const total = list.reduce((a,o) => a + o.remain, 0);
   const over = list.filter(o => daysSince(o.time) >= DEBT_DAYS).length;
   const v = debtViewMode();
-  const paid = paidDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || 'Khách chưa ghi tên')}</b> · ${o.id} · ${o.lastPay ? fdt(o.lastPay.time) : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(o.total)}</b><button class="btn" onclick="askChotDebt('${o.id}')">Chốt xóa công nợ</button></span></div>`).join('') || '<div class="muted">Chưa có khoản nào thanh toán xong.</div>';
+  const paid = paidDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || 'Khách chưa ghi tên')}</b> · ${o.id} · ${o.lastPay ? fdt(o.lastPay.time) : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(o.total)}</b>${o.debtDeleted ? `<button class="btn ghost" onclick="undoDebtDelete('${o.id}')">Hoàn tác</button>` : ''}<button class="btn" onclick="askChotDebt('${o.id}')">Chốt xóa công nợ</button></span></div>`).join('') || '<div class="muted">Chưa có khoản nào thanh toán xong.</div>';
   const closed = closedDebtList().map(o => `<div class="line"><span><b>${esc(o.cust || '')}</b></span><span>${new Date(o.closedAt || o.time).toLocaleDateString('vi-VN')} · ${fmt(o.total)}</span></div>`).join('') || '<div class="muted">Chưa có khoản nào được chốt.</div>';
   const hist = allPayments().slice().sort((a,b) => a.time < b.time ? 1 : -1).slice(0, 30).map(p => `<div class="line"><span>${fdt(p.time)} · <b>${esc(p.cust || '')}</b> · ${esc(p.method)}${p.orderId ? ' · ' + p.orderId : ''}</span><span class="row" style="margin:0"><b class="price">${fmt(p.amount)}</b>${(S.orders.find(x => x.id === histOrderId(p)) || {}).closed ? `<button class="btn ghost" onclick="openClosedDetail('${histOrderId(p)}')">Chi tiết</button>` : `<button class="btn ghost" onclick="openUndoPayment('${p.id}')">Thu hồi</button>`}${p.orderId && !((S.orders.find(x => x.id === p.orderId)) || {}).debtDeleted ? `<button class="btn danger" onclick="askDeleteDebtHist('${p.id}')">Xóa đơn</button>` : ''}</span></div>`).join('') || '<div class="muted">Chưa có khoản thu nợ nào.</div>';
   $('view').innerHTML = `<div class="stats"><div class="stat"><span>Tổng nợ chưa thu</span><b class="price">${fmt(total)}</b></div><div class="stat"><span>Số đơn còn nợ</span><b>${list.length}</b></div><div class="stat"><span>Quá hạn (từ ${DEBT_DAYS} ngày)</span><b class="bad">${over}</b></div></div>` +
@@ -704,13 +704,13 @@ function askDeleteDebt(ids){
   const rem = debtAlloc().rem;
   const rows = ids.map(id => { const o = S.orders.find(x => x.id === id); if (!o) return ''; return `<div class="line"><span>${esc(o.cust || '')} · ${o.id} · ${fdt(o.time)}</span><b>${fmt(rem[id] || 0)}</b></div>`; }).join('');
   const sum = ids.reduce((a,id) => a + (rem[id] || 0), 0);
-  openModal(`<div class="card" style="width:100%;max-width:440px;margin:0 auto;max-height:85vh;overflow:auto"><p class="sec-title">Xóa ${ids.length} đơn nợ?</p>${rows}<div class="line"><span>Số còn nợ sẽ được ghi là đã thanh toán</span><b>${fmt(sum)}</b></div><div class="label" style="margin-top:8px">Hình thức ghi nhận</div><select id="delMethod" style="width:100%">${CASH.map(c => `<option>${c}</option>`).join('')}</select><div class="muted" style="margin-top:8px">Đơn sẽ không còn trong công nợ, nhưng vẫn giữ trong doanh thu, số ly bán và thống kê theo ngày, tháng, năm.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn danger" onclick="confirmDeleteDebt()">Xác nhận xóa công nợ</button></div></div>`);
+  openModal(`<div class="card" style="width:100%;max-width:440px;margin:0 auto;max-height:85vh;overflow:auto"><p class="sec-title">Xóa ${ids.length} đơn nợ?</p>${rows}<div class="line"><span>Số còn nợ sẽ được ghi là đã thanh toán</span><b>${fmt(sum)}</b></div><div class="label" style="margin-top:8px">Hình thức ghi nhận</div><select id="delMethod" style="width:100%">${CASH.map(c => `<option>${c}</option>`).join('')}</select><div class="muted" style="margin-top:8px">Đơn sẽ chuyển sang mục chờ chốt để bạn kiểm tra. Có thể hoàn tác trước khi bấm Chốt xóa công nợ. Vẫn giữ trong doanh thu, số ly bán và thống kê theo ngày, tháng, năm.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn danger" onclick="confirmDeleteDebt()">Xác nhận xóa công nợ</button></div></div>`);
 }
 function confirmDeleteDebt(){
   closeModal(); const ids = __delIds || []; const sel = document.getElementById('delMethod'); const method = (sel && sel.value) || 'Tiền mặt';
   const { rem } = debtAlloc(); let n = 0;
   ids.forEach(id => { const o = S.orders.find(x => x.id === id); if (!o || o.status !== 'active') return; const r = rem[id] || 0; if (r > 0.5) { S.payments = S.payments || []; S.payments.push({ id: 'TN' + Date.now().toString(36) + Math.random().toString(36).slice(2,5), time: new Date().toISOString(), cust: o.cust || '', amount: r, method: method, note: 'Xóa công nợ: ghi nhận đã thanh toán', orderId: o.id }); } o.debtDeleted = true; o.paid = true; o.paidAt = new Date().toISOString(); o.paidMethod = method; n++; });
-  __delIds = []; save(); toast('Đã chuyển ' + n + ' đơn sang đã thanh toán.'); viewDebt();
+  __delIds = []; save(); toast('Đã chuyển ' + n + ' đơn sang chờ chốt. Có thể hoàn tác trước khi chốt.'); viewDebt();
 }
 
 /* ===== Logo quán: chọn ảnh, tự canh giữa thành hình vuông, hiện trước tên quán ===== */
@@ -1207,6 +1207,39 @@ function confirmDeleteClosed(id){
   setH();
   check();
 })();
+
+/* ===== Hoàn tác xóa công nợ (chỉ trước khi chốt) ===== */
+const DEBT_DEL_NOTE = 'Xóa công nợ: ghi nhận đã thanh toán';
+function undoDebtDelete(id){
+  const o = S.orders.find(x => x.id === id);
+  if (!o || o.closed) return toast('Đơn này đã chốt, không hoàn tác được.');
+  S.payments = (S.payments || []).filter(p => !(p.orderId === id && p.note === DEBT_DEL_NOTE));
+  o.paid = false; o.paidAt = null; o.paidMethod = null; o.debtDeleted = false;
+  save(); toast('Đã hoàn tác: đơn ' + id + ' trở về công nợ.'); viewDebt();
+}
+
+/* ===== Xuất / nhập giao diện bằng tệp JSON ===== */
+function exportLook(){
+  const data = Object.assign({ app: 'quan-tra-sua-look', version: 1, exportedAt: new Date().toISOString() }, lookSnapshot());
+  downloadText('giao-dien-' + TODAY() + '.json', JSON.stringify(data, null, 2));
+}
+async function importLookFile(){
+  const input = document.getElementById('lookFile');
+  const f = input && input.files && input.files[0];
+  if (!f) return toast('Vui lòng chọn tệp giao diện (.json).');
+  let data;
+  try { data = JSON.parse(await f.text()); } catch(e) { return toast('Tệp không đọc được.'); }
+  const valid = data && data.app === 'quan-tra-sua-look' && Object.keys(LOOK_KEYS).some(k => typeof data[k] === 'string');
+  if (!valid) return toast('Tệp không đúng định dạng giao diện.');
+  window.__pendingLook = data;
+  openModal('<div class="card" style="width:100%;max-width:420px;margin:0 auto"><p class="sec-title">Áp dụng giao diện từ tệp?</p><div class="muted">Màu, độ mờ, hình dạng, neon, hiệu ứng, ảnh nền, logo và tên quán hiện tại sẽ được thay bằng giao diện trong tệp. Dữ liệu đơn hàng không thay đổi.</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="confirmImportLook()">Áp dụng</button></div></div>');
+}
+function confirmImportLook(){ closeModal(); const d = window.__pendingLook; window.__pendingLook = null; if (d) lookApply(d); }
+const __viewBackupFile = viewBackup;
+viewBackup = function(){
+  __viewBackupFile();
+  $('view').insertAdjacentHTML('beforeend', '<div class="card section"><p class="sec-title">Xuất / nhập giao diện bằng tệp</p><p class="muted">Lưu giao diện ra tệp .json để giữ lại hoặc dùng trên máy khác.</p><div class="row"><button class="btn" onclick="exportLook()">Xuất giao diện ra tệp</button></div><div class="row" style="margin-top:8px"><input type="file" id="lookFile" accept=".json,application/json" style="width:auto"><button class="btn ghost" onclick="importLookFile()">Nhập giao diện từ tệp</button></div></div>');
+};
 </script>
 </body>
 </html>
