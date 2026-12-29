@@ -266,6 +266,18 @@ header .brand-row img.lb-logo.lb-flicker{animation:lbFlicker .42s steps(1,end) 1
 header .brand-row .lb-glow{position:absolute;z-index:0;pointer-events:none;opacity:0;transition:opacity .45s ease;
   background:radial-gradient(closest-side,rgba(255,214,140,.85),rgba(255,180,80,.35) 60%,rgba(255,160,60,0) 100%);filter:blur(16px)}
 header .brand-row .lb-glow.lb-on{opacity:1}
+/* ===== Hộp đèn 3D: bật sáng hẳn, ánh hắt rõ, khung nổi có chiều sâu ===== */
+header .brand-row img.lb-logo{position:relative;z-index:1;
+  filter:brightness(.8) saturate(.92) contrast(1.03)!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2),inset 0 2px 0 rgba(255,255,255,.32),inset 0 -16px 28px rgba(0,0,0,.5),inset 0 0 24px rgba(0,0,0,.28),0 20px 30px -10px rgba(0,0,0,.65),0 5px 12px rgba(0,0,0,.38)!important;
+  transition:filter .35s ease,box-shadow .35s ease!important}
+header .brand-row img.lb-logo.lb-on{filter:brightness(1.08) saturate(1.04) contrast(1.02)!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,236,190,.5),inset 0 2px 0 rgba(255,250,235,.55),inset 0 -16px 28px rgba(120,60,0,.3),inset 0 0 28px rgba(255,214,140,.4),0 0 30px rgba(255,205,110,.9),0 0 64px rgba(255,190,90,.6),0 20px 30px -10px rgba(0,0,0,.6)!important}
+header .brand-row img.lb-logo.lb-flicker{animation:none!important}
+header .brand-row .lb-glow{position:absolute;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  background:radial-gradient(closest-side,rgba(255,226,160,.42),rgba(255,190,100,.18) 60%,rgba(255,160,60,0) 100%)!important;
+  filter:blur(12px);box-shadow:0 0 30px 4px rgba(255,205,120,.22)}
+header .brand-row .lb-glow.lb-on{opacity:1}
 </style>
 </head>
 <body>
@@ -1264,18 +1276,19 @@ viewBackup = function(){
   let glow = null, img = null, ro = null;
   function sync(){
     if (!img || !glow) return;
-    glow.style.left = (img.offsetLeft - 14) + 'px';
-    glow.style.top = (img.offsetTop - 14) + 'px';
-    glow.style.width = (img.offsetWidth + 28) + 'px';
-    glow.style.height = (img.offsetHeight + 28) + 'px';
-    glow.style.borderRadius = getComputedStyle(img).borderRadius;
+    const pad = 22, r = parseFloat(getComputedStyle(img).borderRadius) || 24;
+    glow.style.left = (img.offsetLeft - pad) + 'px';
+    glow.style.top = (img.offsetTop - pad) + 'px';
+    glow.style.width = (img.offsetWidth + pad * 2) + 'px';
+    glow.style.height = (img.offsetHeight + pad * 2) + 'px';
+    glow.style.borderRadius = (r + pad) + 'px';
   }
   function paint(flicker){
     if (!img) return;
     const on = isOn();
     img.classList.toggle('lb-on', on);
     if (glow) glow.classList.toggle('lb-on', on);
-    if (flicker && on) { img.classList.remove('lb-flicker'); void img.offsetWidth; img.classList.add('lb-flicker'); }
+    
   }
   function toggle(){ localStorage.setItem(KEY, isOn() ? '0' : '1'); paint(true); }
   function build(){
@@ -1312,17 +1325,25 @@ function applyBrand(){
     'html body header .brand-row img.lb-logo{object-fit:' + (b.fit === 'contain' ? 'contain' : 'cover') + '!important}' +
     'html body header .brand-row img.lb-logo{transition:filter .5s ease,box-shadow .45s ease!important}' +
     'html body header:not(.hdr-compact) .brand-row img.lb-logo{width:' + b.w + 'px!important;height:' + b.h + 'px!important}' +
-    'html body header:not(.hdr-compact) .brand-row{flex-direction:column!important;align-items:flex-start!important;gap:10px!important}' +
-    'html body header:not(.hdr-compact) .brand-row h1#shopTitle{font-size:' + b.nameSize + 'px!important;line-height:1.15!important}' +
+    'html body header:not(.hdr-compact) .brand-row{flex:0 0 100%!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;flex-direction:column!important;align-items:center!important;gap:10px!important}' +
+    'html body header:not(.hdr-compact) .brand-row h1#shopTitle{font-size:' + b.nameSize + 'px!important;line-height:1.15!important;text-align:center!important}' +
     'html body header.hdr-compact .brand-row{flex-direction:row!important;align-items:center!important}' +
     (b.showName ? '' : 'html body header .brand-row h1#shopTitle{display:none!important}');
   if (typeof scheduleLogo === 'function') scheduleLogo();
 }
 function brandMaxW(){
+  // Giới hạn theo màn hình và khung thanh tiêu đề (không phụ thuộc đang thu nhỏ hay không)
   const h = document.querySelector('header');
-  const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
-  return Math.max(160, Math.floor((window.innerWidth - 24) / z));
+  if (!h) return 320;
+  const cs = getComputedStyle(h);
+  const z = parseFloat(cs.zoom) || 1;
+  const frame = ['paddingLeft','paddingRight','marginLeft','marginRight'].reduce((t, k) => t + (parseFloat(cs[k]) || 0), 0);
+  return Math.max(60, Math.floor(window.innerWidth / z - frame));
 }
+window.addEventListener('resize', () => {
+  const el = document.querySelector('input[type=range][oninput*="\'w\'"]');
+  if (el) el.max = brandMaxW();
+});
 function brandMaxH(){
   const h = document.querySelector('header');
   const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
