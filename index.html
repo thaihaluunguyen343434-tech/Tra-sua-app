@@ -738,7 +738,7 @@ function applyLogo(){
   if (data) { if (!img) { img = document.createElement('img'); row.insertBefore(img, h1); } img.src = data; img.alt = 'Logo'; h.classList.add('has-logo'); }
   else { if (img) img.remove(); h.classList.remove('has-logo'); }
 }
-function setLogoFromFile(f){ if (!f) return; const url = URL.createObjectURL(f); const im = new Image(); im.onload = () => { try { const data = fitSquareLogo(im, 256); localStorage.setItem('nguyen-pos-logo', data); URL.revokeObjectURL(url); applyLogo(); toast('Đã đặt logo quán.'); viewBackup(); } catch(e) { toast('Không lưu được logo, hãy chọn ảnh nhỏ hơn.'); } }; im.onerror = () => { URL.revokeObjectURL(url); toast('Không đọc được ảnh này.'); }; im.src = url; }
+function setLogoFromFile(f){ if (!f) return; const url = URL.createObjectURL(f); const im = new Image(); im.onload = () => { try { const data = fitSquareLogo(im, 1024); localStorage.setItem('nguyen-pos-logo', data); URL.revokeObjectURL(url); applyLogo(); toast('Đã đặt logo quán.'); viewBackup(); } catch(e) { toast('Không lưu được logo, hãy chọn ảnh nhỏ hơn.'); } }; im.onerror = () => { URL.revokeObjectURL(url); toast('Không đọc được ảnh này.'); }; im.src = url; }
 function resetLogo(){ localStorage.removeItem('nguyen-pos-logo'); applyLogo(); toast('Đã bỏ logo, hiện tên quán như cũ.'); viewBackup(); }
 const __viewBackupLogo = viewBackup;
 viewBackup = function(){ __viewBackupLogo(); $('view').insertAdjacentHTML('beforeend', `<div class="card section"><p class="sec-title">Logo quán</p><p class="muted">Chọn ảnh, ảnh sẽ tự canh giữa thành hình vuông và hiện trước tên quán. Không chọn thì hiện tên quán như cũ.</p><div class="row"><input type="file" accept="image/*" onchange="setLogoFromFile(this.files[0])" style="width:auto"></div><div class="row"><button class="btn ghost" onclick="resetLogo()">Bỏ logo</button></div></div>`); };
@@ -1317,6 +1317,11 @@ function applyBrand(){
     (b.showName ? '' : 'html body header .brand-row h1#shopTitle{display:none!important}');
   if (typeof scheduleLogo === 'function') scheduleLogo();
 }
+function brandMaxW(){
+  const h = document.querySelector('header');
+  const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
+  return Math.max(160, Math.floor((window.innerWidth - 24) / z));
+}
 function setBrand(k, v){
   const b = getBrand();
   if (k === 'showName') {
@@ -1324,7 +1329,7 @@ function setBrand(k, v){
     if (!v2 && !document.querySelector('header .brand-row img')) return toast('Cần có logo thì mới tắt tên quán.');
     b.showName = v2;
   } else if (k === 'fit') b.fit = v === 'contain' ? 'contain' : 'cover';
-  else b[k] = Number(v);
+  else b[k] = k === 'w' ? Math.min(brandMaxW(), Math.max(120, Number(v))) : Number(v);
   localStorage.setItem('nguyen-pos-brand', JSON.stringify(b));
   applyBrand();
 }
@@ -1336,7 +1341,7 @@ viewBackup = function(){
   $('view').insertAdjacentHTML('beforeend',
     '<div class="card section"><p class="sec-title">Logo và tên quán</p>' +
     '<p class="muted">Chỉnh kích thước logo, cỡ chữ tên quán, hoặc ẩn tên quán để chỉ hiện logo. Tên quán nằm dưới logo.</p>' +
-    '<div class="tune-row"><span>Chiều ngang logo</span><input type="range" min="120" max="320" value="' + b.w + '" oninput="setBrand(\'w\',this.value)"></div>' +
+    '<div class="tune-row"><span>Chiều ngang logo</span><input type="range" min="120" max="' + brandMaxW() + '" value="' + b.w + '" oninput="setBrand(\'w\',this.value)"></div>' +
     '<div class="tune-row"><span>Chiều cao logo</span><input type="range" min="100" max="280" value="' + b.h + '" oninput="setBrand(\'h\',this.value)"></div>' +
     '<div class="tune-row"><span>Cỡ chữ tên quán</span><input type="range" min="12" max="36" value="' + b.nameSize + '" oninput="setBrand(\'nameSize\',this.value)"></div>' +
     '<label class="row" style="gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ' + (b.showName ? 'checked' : '') + ' onchange="setBrand(\'showName\',this.checked)"><span>Hiện tên quán</span></label>' +
@@ -1345,12 +1350,16 @@ viewBackup = function(){
 };
 /* ===== Logo vừa khung: vẽ lại đúng kích thước hiển thị, giữ tỉ lệ, không méo, không nhòe ===== */
 const logoCache = new Map();
+// Làm nét: tăng tương phản cạnh (lọc 3x3) để chữ và viền không bị nhòe sau khi phóng
 function sharpenCanvas(g, W, H, amount){
   const d = g.getImageData(0, 0, W, H), p = d.data, src = new Uint8ClampedArray(p);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const o = (y * W + x) * 4;
     for (let c = 0; c < 3; c++) {
-      const i = (y * W + x) * 4 + c;
-      const blur = (src[i - 4] + src[i + 4] + src[i - W*4] + src[i + W*4] + src[i]*4) / 8;
+      const i = o + c;
+      let sum = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += src[i + (dy * W + dx) * 4];
+      const blur = sum / 9;
       const v = src[i] + (src[i] - blur) * amount;
       p[i] = v < 0 ? 0 : v > 255 ? 255 : v;
     }
@@ -1358,22 +1367,33 @@ function sharpenCanvas(g, W, H, amount){
   g.putImageData(d, 0, 0);
 }
 function drawLogo(im, W, H, fit){
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'); if (!g) return null;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   const nw = im.naturalWidth, nh = im.naturalHeight;
   const s = fit === 'contain' ? Math.min(W / nw, H / nh) : Math.max(W / nw, H / nh);
   const dw = nw * s, dh = nh * s, dx = (W - dw) / 2, dy = (H - dh) / 2;
-  g.drawImage(im, dx, dy, dw, dh);
-  if (s > 1) sharpenCanvas(g, W, H, 0.35);
+  // Phóng dần, mỗi bước tối đa x2, giữ được nét hơn so với phóng một lần
+  let src = im, cw = nw, ch = nh;
+  while (cw * 2 <= dw && ch * 2 <= dh) {
+    const t = document.createElement('canvas'); t.width = cw * 2; t.height = ch * 2;
+    const tg = t.getContext('2d'); if (!tg) break;
+    tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high';
+    tg.drawImage(src, 0, 0, cw * 2, ch * 2);
+    src = t; cw *= 2; ch *= 2;
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); if (!g) return null;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(src, dx, dy, dw, dh);
+  if (s > 1) sharpenCanvas(g, W, H, 0.6);
   return c.toDataURL('image/png');
 }
 function renderLogo(){
   const el = document.querySelector('header .brand-row img');
   const src = localStorage.getItem('nguyen-pos-logo');
-  if (!el || !src || !el.offsetWidth || !el.offsetHeight) return;
+  if (!el || !src) return;
+  const r = el.getBoundingClientRect();           // kích thước thật trên màn hình (đã tính zoom)
+  if (!r.width || !r.height) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  const W = Math.round(el.offsetWidth * dpr), H = Math.round(el.offsetHeight * dpr);
+  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
   const fit = getBrand().fit === 'contain' ? 'contain' : 'cover';
   const key = W + 'x' + H + '|' + fit + '|' + src.length + '|' + src.slice(-32);
   const put = (node, url) => { node.dataset.render = key; node.dataset.url = url; node.setAttribute('src', url); };
