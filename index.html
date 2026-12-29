@@ -252,6 +252,20 @@ header{position:absolute!important;top:0;left:0;right:0;z-index:20}
 #view::before{content:"";display:block;flex:none;height:calc(var(--hdr-h,120px) + 14px)}
 /* ===== Viên kính tiêu đề, nhóm "Mang đi" và nhóm món: cùng kiểu kính mờ khi đứng im ===== */
 body #nav > .lg-thumb,body #locs > .lg-thumb,body #groups > .lg-thumb{background:rgba(255,255,255,.22)!important;backdrop-filter:blur(12px) saturate(160%)!important;-webkit-backdrop-filter:blur(12px) saturate(160%)!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:0 4px 12px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.6)!important}
+/* ===== Hộp đèn logo: tắt/bật ánh sáng khi chạm, có chiều sâu ===== */
+header .brand-row{position:relative}
+header:not(.hdr-compact) .brand-row img.lb-logo{width:206px!important;height:188px!important}
+header .brand-row img.lb-logo{position:relative;z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  filter:brightness(.82) saturate(.92) contrast(1.02);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 10px 18px rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.3);
+  transition:filter .45s ease,box-shadow .45s ease}
+header .brand-row img.lb-logo.lb-on{filter:brightness(1.12) saturate(1.08) contrast(1.02);
+  box-shadow:inset 0 0 0 1px rgba(255,240,200,.3),inset 0 0 26px rgba(255,214,140,.5),inset 0 -18px 30px rgba(120,60,0,.22),0 0 34px rgba(255,205,110,.55),0 10px 28px rgba(255,190,80,.35)}
+header .brand-row img.lb-logo.lb-flicker{animation:lbFlicker .42s steps(1,end) 1}
+@keyframes lbFlicker{0%{opacity:.25}18%{opacity:1}30%{opacity:.55}46%{opacity:1}62%{opacity:.8}100%{opacity:1}}
+header .brand-row .lb-glow{position:absolute;z-index:0;pointer-events:none;opacity:0;transition:opacity .45s ease;
+  background:radial-gradient(closest-side,rgba(255,214,140,.85),rgba(255,180,80,.35) 60%,rgba(255,160,60,0) 100%);filter:blur(16px)}
+header .brand-row .lb-glow.lb-on{opacity:1}
 </style>
 </head>
 <body>
@@ -963,7 +977,7 @@ const __viewCashBase3 = viewCash;
 viewCash = function(){ __viewCashBase3(); $('view').insertAdjacentHTML('beforeend', expenseDayCardHTML()); };
 
 /* ===== Lưu giao diện toàn app và khôi phục giao diện đã lưu hoặc mặc định ===== */
-const LOOK_KEYS = {theme:'nguyen-pos-theme', shape:'nguyen-pos-shape', fx:'nguyen-pos-fx', bg:'nguyen-pos-bg', bgTone:'nguyen-pos-bg-tone', logo:'nguyen-pos-logo'};
+const LOOK_KEYS = {theme:'nguyen-pos-theme', shape:'nguyen-pos-shape', fx:'nguyen-pos-fx', bg:'nguyen-pos-bg', bgTone:'nguyen-pos-bg-tone', logo:'nguyen-pos-logo', brand:'nguyen-pos-brand'};
 const LOOK_SLOTS_KEY = 'nguyen-pos-looks';
 function lookSnapshot(){ const o = {}; Object.entries(LOOK_KEYS).forEach(([k, key]) => { const v = localStorage.getItem(key); if (v !== null) o[k] = v; }); o.shopName = S.shopName || ''; return o; }
 function lookApply(o){ Object.entries(LOOK_KEYS).forEach(([k, key]) => { if (o[k] !== undefined) localStorage.setItem(key, o[k]); else localStorage.removeItem(key); }); S.shopName = o.shopName || ''; save(); location.reload(); }
@@ -1240,6 +1254,147 @@ viewBackup = function(){
   __viewBackupFile();
   $('view').insertAdjacentHTML('beforeend', '<div class="card section"><p class="sec-title">Xuất / nhập giao diện bằng tệp</p><p class="muted">Lưu giao diện ra tệp .json để giữ lại hoặc dùng trên máy khác.</p><div class="row"><button class="btn" onclick="exportLook()">Xuất giao diện ra tệp</button></div><div class="row" style="margin-top:8px"><input type="file" id="lookFile" accept=".json,application/json" style="width:auto"><button class="btn ghost" onclick="importLookFile()">Nhập giao diện từ tệp</button></div></div>');
 };
+
+
+
+/* ===== Hộp đèn logo: chạm để bật/tắt ánh sáng ===== */
+(function(){
+  const KEY = 'nguyen-pos-logo-light';
+  const isOn = () => localStorage.getItem(KEY) !== '0';
+  let glow = null, img = null, ro = null;
+  function sync(){
+    if (!img || !glow) return;
+    glow.style.left = (img.offsetLeft - 14) + 'px';
+    glow.style.top = (img.offsetTop - 14) + 'px';
+    glow.style.width = (img.offsetWidth + 28) + 'px';
+    glow.style.height = (img.offsetHeight + 28) + 'px';
+    glow.style.borderRadius = getComputedStyle(img).borderRadius;
+  }
+  function paint(flicker){
+    if (!img) return;
+    const on = isOn();
+    img.classList.toggle('lb-on', on);
+    if (glow) glow.classList.toggle('lb-on', on);
+    if (flicker && on) { img.classList.remove('lb-flicker'); void img.offsetWidth; img.classList.add('lb-flicker'); }
+  }
+  function toggle(){ localStorage.setItem(KEY, isOn() ? '0' : '1'); paint(true); }
+  function build(){
+    img = document.querySelector('header .brand-row img');
+    if (!img) { if (glow) { glow.remove(); glow = null; } return; }
+    const row = img.parentElement;
+    if (!glow || !glow.isConnected) { glow = document.createElement('div'); glow.className = 'lb-glow'; row.insertBefore(glow, img); }
+    if (!img.dataset.lb) {
+      img.dataset.lb = '1'; img.classList.add('lb-logo');
+      img.addEventListener('click', toggle);
+      if (window.ResizeObserver) { ro = ro || new ResizeObserver(sync); ro.observe(img); }
+    }
+    sync(); paint(false);
+  }
+  new MutationObserver(() => {
+    const cur = document.querySelector('header .brand-row img');
+    if (cur !== img || !glow || !glow.isConnected) build();
+  }).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('load', build);
+  build();
+})();
+
+/* ===== Logo và tên quán: chỉnh kích thước, bật/tắt tên quán, tên nằm dưới logo ===== */
+const BRAND_DEF = { w: 206, h: 188, nameSize: 20, showName: true, fit: 'cover' };
+function getBrand(){
+  try { return Object.assign({}, BRAND_DEF, JSON.parse(localStorage.getItem('nguyen-pos-brand') || '{}')); }
+  catch(e) { return Object.assign({}, BRAND_DEF); }
+}
+function applyBrand(){
+  const b = getBrand();
+  let st = document.getElementById('brandstyle');
+  if (!st) { st = document.createElement('style'); st.id = 'brandstyle'; document.head.appendChild(st); }
+  st.textContent =
+    'html body header .brand-row img.lb-logo{object-fit:' + (b.fit === 'contain' ? 'contain' : 'cover') + '!important}' +
+    'html body header:not(.hdr-compact) .brand-row img.lb-logo{width:' + b.w + 'px!important;height:' + b.h + 'px!important}' +
+    'html body header:not(.hdr-compact) .brand-row{flex-direction:column!important;align-items:flex-start!important;gap:10px!important}' +
+    'html body header:not(.hdr-compact) .brand-row h1#shopTitle{font-size:' + b.nameSize + 'px!important;line-height:1.15!important}' +
+    'html body header.hdr-compact .brand-row{flex-direction:row!important;align-items:center!important}' +
+    (b.showName ? '' : 'html body header .brand-row h1#shopTitle{display:none!important}');
+  if (typeof scheduleLogo === 'function') scheduleLogo();
+}
+function setBrand(k, v){
+  const b = getBrand();
+  if (k === 'showName') {
+    const v2 = !!v;
+    if (!v2 && !document.querySelector('header .brand-row img')) return toast('Cần có logo thì mới tắt tên quán.');
+    b.showName = v2;
+  } else if (k === 'fit') b.fit = v === 'contain' ? 'contain' : 'cover';
+  else b[k] = Number(v);
+  localStorage.setItem('nguyen-pos-brand', JSON.stringify(b));
+  applyBrand();
+}
+function resetBrand(){ localStorage.removeItem('nguyen-pos-brand'); applyBrand(); viewBackup(); toast('Đã trả logo và tên quán về mặc định.'); }
+const __viewBackupBrand = viewBackup;
+viewBackup = function(){
+  __viewBackupBrand();
+  const b = getBrand();
+  $('view').insertAdjacentHTML('beforeend',
+    '<div class="card section"><p class="sec-title">Logo và tên quán</p>' +
+    '<p class="muted">Chỉnh kích thước logo, cỡ chữ tên quán, hoặc ẩn tên quán để chỉ hiện logo. Tên quán nằm dưới logo.</p>' +
+    '<div class="tune-row"><span>Chiều ngang logo</span><input type="range" min="120" max="320" value="' + b.w + '" oninput="setBrand(\'w\',this.value)"></div>' +
+    '<div class="tune-row"><span>Chiều cao logo</span><input type="range" min="100" max="280" value="' + b.h + '" oninput="setBrand(\'h\',this.value)"></div>' +
+    '<div class="tune-row"><span>Cỡ chữ tên quán</span><input type="range" min="12" max="36" value="' + b.nameSize + '" oninput="setBrand(\'nameSize\',this.value)"></div>' +
+    '<label class="row" style="gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ' + (b.showName ? 'checked' : '') + ' onchange="setBrand(\'showName\',this.checked)"><span>Hiện tên quán</span></label>' +
+    '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetBrand()">Trả về mặc định</button></div></div>');
+  $('view').insertAdjacentHTML('beforeend', '<div class="card section"><label class="row" style="gap:8px;align-items:center"><input type="checkbox" ' + (b.fit !== 'contain' ? 'checked' : '') + ' onchange="setBrand(&quot;fit&quot;,this.checked?&quot;cover&quot;:&quot;contain&quot;)"><span>Lấp kín khung: phóng ảnh logo cho vừa khung, cắt mép nhẹ. Bỏ tick để giữ toàn bộ logo</span></label></div>');
+};
+/* ===== Logo vừa khung: vẽ lại đúng kích thước hiển thị, giữ tỉ lệ, không méo, không nhòe ===== */
+const logoCache = new Map();
+function sharpenCanvas(g, W, H, amount){
+  const d = g.getImageData(0, 0, W, H), p = d.data, src = new Uint8ClampedArray(p);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    for (let c = 0; c < 3; c++) {
+      const i = (y * W + x) * 4 + c;
+      const blur = (src[i - 4] + src[i + 4] + src[i - W*4] + src[i + W*4] + src[i]*4) / 8;
+      const v = src[i] + (src[i] - blur) * amount;
+      p[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+  }
+  g.putImageData(d, 0, 0);
+}
+function drawLogo(im, W, H, fit){
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); if (!g) return null;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const nw = im.naturalWidth, nh = im.naturalHeight;
+  const s = fit === 'contain' ? Math.min(W / nw, H / nh) : Math.max(W / nw, H / nh);
+  const dw = nw * s, dh = nh * s, dx = (W - dw) / 2, dy = (H - dh) / 2;
+  g.drawImage(im, dx, dy, dw, dh);
+  if (s > 1) sharpenCanvas(g, W, H, 0.35);
+  return c.toDataURL('image/png');
+}
+function renderLogo(){
+  const el = document.querySelector('header .brand-row img');
+  const src = localStorage.getItem('nguyen-pos-logo');
+  if (!el || !src || !el.offsetWidth || !el.offsetHeight) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const W = Math.round(el.offsetWidth * dpr), H = Math.round(el.offsetHeight * dpr);
+  const fit = getBrand().fit === 'contain' ? 'contain' : 'cover';
+  const key = W + 'x' + H + '|' + fit + '|' + src.length + '|' + src.slice(-32);
+  const put = (node, url) => { node.dataset.render = key; node.dataset.url = url; node.setAttribute('src', url); };
+  if (el.dataset.render === key && el.getAttribute('src') === el.dataset.url) return;
+  if (logoCache.has(key)) return put(el, logoCache.get(key));
+  const im = new Image();
+  im.onload = () => {
+    const url = drawLogo(im, W, H, fit); if (!url) return;
+    logoCache.set(key, url); if (logoCache.size > 6) logoCache.delete(logoCache.keys().next().value);
+    const cur = document.querySelector('header .brand-row img'); if (cur) put(cur, url);
+  };
+  im.src = src;
+}
+let logoTimer = 0;
+function scheduleLogo(){ clearTimeout(logoTimer); logoTimer = setTimeout(renderLogo, 220); }
+new MutationObserver(scheduleLogo).observe(document.body, { childList: true, subtree: true });
+window.addEventListener('resize', scheduleLogo);
+window.addEventListener('load', scheduleLogo);
+if (window.ResizeObserver) new ResizeObserver(scheduleLogo).observe(document.querySelector('header'));
+applyBrand();
+scheduleLogo();
 </script>
 </body>
 </html>
