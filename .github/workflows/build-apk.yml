@@ -37,7 +37,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      -       - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v5
         with:
           name: quan-tra-sua-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
