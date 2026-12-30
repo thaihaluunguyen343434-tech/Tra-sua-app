@@ -1312,7 +1312,7 @@ viewBackup = function(){
 })();
 
 /* ===== Logo và tên quán: chỉnh kích thước, bật/tắt tên quán, tên nằm dưới logo ===== */
-const BRAND_DEF = { w: 206, h: 188, nameSize: 20, showName: true, fit: 'cover', lock: false };
+const BRAND_DEF = { w: 206, h: 188, nameSize: 20, showName: true, fit: 'cover', lock: false, rim: 100, speed: 350 };
 function getBrand(){
   try { return Object.assign({}, BRAND_DEF, JSON.parse(localStorage.getItem('nguyen-pos-brand') || '{}')); }
   catch(e) { return Object.assign({}, BRAND_DEF); }
@@ -1323,7 +1323,8 @@ function applyBrand(){
   if (!st) { st = document.createElement('style'); st.id = 'brandstyle'; document.head.appendChild(st); }
   st.textContent =
     'html body header .brand-row img.lb-logo{object-fit:' + (b.fit === 'contain' ? 'contain' : 'cover') + '!important}' +
-    'html body header .brand-row img.lb-logo{transition:filter .5s ease,box-shadow .45s ease!important}' +
+    'html body header .brand-row img.lb-logo{transition:filter .35s ease,box-shadow .35s ease!important}' +
+    'html body header .brand-row img.lb-logo.lb-on{transition:filter ' + (b.speed / 1000).toFixed(2) + 's ease,box-shadow ' + (b.speed / 1000).toFixed(2) + 's ease!important;box-shadow:inset 0 0 0 1.5px rgba(255,236,190,' + (0.5 * b.rim / 100).toFixed(3) + '),inset 0 2px 0 rgba(255,250,235,' + (0.55 * b.rim / 100).toFixed(3) + '),inset 0 -16px 28px rgba(120,60,0,.3),inset 0 0 28px rgba(255,214,140,' + (0.4 * b.rim / 100).toFixed(3) + '),0 0 ' + (30 * (0.5 + 0.5 * b.rim / 100)).toFixed(1) + 'px rgba(255,205,110,' + (0.9 * b.rim / 100).toFixed(3) + '),0 0 ' + (64 * (0.5 + 0.5 * b.rim / 100)).toFixed(1) + 'px rgba(255,190,90,' + (0.6 * b.rim / 100).toFixed(3) + '),0 20px 30px -10px rgba(0,0,0,.6)!important}' +
     'html body header:not(.hdr-compact) .brand-row img.lb-logo{width:' + b.w + 'px!important;height:' + b.h + 'px!important}' +
     'html body header:not(.hdr-compact) .brand-row{flex:0 0 100%!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;flex-direction:column!important;align-items:center!important;gap:10px!important}' +
     'html body header:not(.hdr-compact) .brand-row h1#shopTitle{font-size:' + b.nameSize + 'px!important;line-height:1.15!important;text-align:center!important}' +
@@ -1392,6 +1393,7 @@ viewBackup = function(){
     '<div class="tune-row"><span>Cỡ chữ tên quán</span><input type="range" min="12" max="36" value="' + b.nameSize + '" oninput="setBrand(\'nameSize\',this.value)"></div>' +
     '<label class="row" style="gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ' + (b.showName ? 'checked' : '') + ' onchange="setBrand(\'showName\',this.checked)"><span>Hiện tên quán</span></label>' +
     '<div class="row" style="margin-top:8px"><button class="btn ghost" onclick="resetBrand()">Trả về mặc định</button></div></div>');
+  $('view').insertAdjacentHTML('beforeend', '<div class="card section"><p class="sec-title">Hiệu ứng bật đèn logo</p><div class="tune-row"><span>Độ sáng viền hắt (' + b.rim + '%)</span><input type="range" min="0" max="300" value="' + b.rim + '" oninput="setBrand(&quot;rim&quot;,this.value)"></div><div class="tune-row"><span>Tốc độ sáng lên (' + (b.speed/1000).toFixed(1) + ' s)</span><input type="range" min="100" max="5000" step="50" value="' + b.speed + '" oninput="setBrand(&quot;speed&quot;,this.value)"></div></div>');
   $('view').insertAdjacentHTML('beforeend', '<div class="card section"><label class="row" style="gap:8px;align-items:center"><input type="checkbox" ' + (b.lock ? 'checked' : '') + ' onchange="setBrand(&quot;lock&quot;,this.checked)"><span>Giữ tỉ lệ logo: kéo ngang thì chiều cao tự đổi theo, và ngược lại</span></label></div>');
   $('view').insertAdjacentHTML('beforeend', '<div class="card section"><label class="row" style="gap:8px;align-items:center"><input type="checkbox" ' + (b.fit !== 'contain' ? 'checked' : '') + ' onchange="setBrand(&quot;fit&quot;,this.checked?&quot;cover&quot;:&quot;contain&quot;)"><span>Lấp kín khung: phóng ảnh logo cho vừa khung, cắt mép nhẹ. Bỏ tick để giữ toàn bộ logo</span></label></div>');
 };
