@@ -1475,16 +1475,34 @@ function renderLogo(){
   const im = new Image();
   im.onload = () => {
     const url = drawLogo(im, W, H, fit); if (!url) return;
-    logoCache.set(key, url); if (logoCache.size > 6) logoCache.delete(logoCache.keys().next().value);
+    logoCache.set(key, url); if (logoCache.size > 8) logoCache.delete(logoCache.keys().next().value);
     const cur = document.querySelector('header .brand-row img'); if (cur) put(cur, url);
+    setTimeout(prewarmLogo, 30);
   };
   im.src = src;
+}
+function logoKey(W, H, fit, src){ return W + 'x' + H + '|' + fit + '|' + src.length + '|' + src.slice(-32); }
+function prewarmLogo(){
+  const src = localStorage.getItem('nguyen-pos-logo'); if (!src) return;
+  const h = document.querySelector('header');
+  const z = (h && parseFloat(getComputedStyle(h).zoom)) || 1;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const b = getBrand(), fit = b.fit === 'contain' ? 'contain' : 'cover';
+  [{ W: Math.round(b.w * z * dpr), H: Math.round(b.h * z * dpr) }, { W: Math.round(40 * z * dpr), H: Math.round(40 * z * dpr) }]
+    .forEach(({ W, H }) => {
+      const key = logoKey(W, H, fit, src);
+      if (logoCache.has(key)) return;
+      const im = new Image();
+      im.onload = () => { const url = drawLogo(im, W, H, fit); if (url) { logoCache.set(key, url); if (logoCache.size > 8) logoCache.delete(logoCache.keys().next().value); } };
+      im.src = src;
+    });
 }
 let logoTimer = 0;
 function scheduleLogo(){ clearTimeout(logoTimer); logoTimer = setTimeout(renderLogo, 60); }
 new MutationObserver(scheduleLogo).observe(document.body, { childList: true, subtree: true });
 window.addEventListener('resize', scheduleLogo);
 window.addEventListener('load', scheduleLogo);
+{ const hdEl = document.querySelector('header'); if (hdEl) new MutationObserver(() => renderLogo()).observe(hdEl, { attributes: true, attributeFilter: ['class'] }); }
 if (window.ResizeObserver) new ResizeObserver(scheduleLogo).observe(document.querySelector('header'));
 applyBrand();
 scheduleLogo();
