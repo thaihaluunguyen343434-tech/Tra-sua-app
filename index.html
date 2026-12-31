@@ -277,6 +277,20 @@ header .brand-row .lb-glow{position:absolute;z-index:0;pointer-events:none;opaci
 header .brand-row .lb-glow.lb-on{opacity:1}
 header.hdr-measuring,header.hdr-measuring *{transition:none!important}
 #view::before{transition:height var(--hdr-t,.35s) cubic-bezier(.22,1,.36,1)}
+/* ===== Kính lỏng cho mọi viên kính (tab chức năng, Mang đi, nhóm món) ===== */
+html body .lg-host > .lg-thumb,
+html body #nav > .lg-thumb,
+html body #locs > .lg-thumb,
+html body #groups > .lg-thumb{background:radial-gradient(120% 70% at 25% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 60%),linear-gradient(170deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12))!important;backdrop-filter:blur(12px) saturate(170%)!important;-webkit-backdrop-filter:blur(12px) saturate(170%)!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),inset 0 -5px 12px rgba(255,255,255,.12),inset 0 0 16px rgba(255,255,255,.12),0 8px 18px rgba(0,0,0,.18)!important;transition:transform .5s cubic-bezier(.25,1.1,.4,1),width .45s cubic-bezier(.25,1.1,.4,1),height .45s cubic-bezier(.25,1.1,.4,1),background-color .25s ease,box-shadow .25s ease,backdrop-filter .25s ease}
+html body .lg-host.lg-dragging > .lg-thumb,
+html body #nav.lg-dragging > .lg-thumb,
+html body #locs.lg-dragging > .lg-thumb,
+html body #groups.lg-dragging > .lg-thumb{background:radial-gradient(120% 65% at 30% 0%,rgba(255,255,255,.7),rgba(255,255,255,0) 62%),linear-gradient(170deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 50%,rgba(255,255,255,.3))!important;backdrop-filter:blur(5px) saturate(200%) brightness(1.08)!important;-webkit-backdrop-filter:blur(5px) saturate(200%) brightness(1.08)!important;border:1.5px solid rgba(255,255,255,.9)!important;box-shadow:inset 0 2.5px 0 rgba(255,255,255,.95),inset 0 -10px 18px rgba(255,255,255,.22),inset 0 0 24px rgba(255,255,255,.16),0 8px 18px rgba(0,0,0,.26)!important}
+html body .lg-host > .lg-thumb{will-change:transform}
+body .lg-host.lg-dragging > .lg-thumb{transition:none!important}
+/* ===== Ưu tiên cao: nút Mang đi và nhóm món giống tab chức năng (kể cả khi đang chọn) ===== */
+html body #locs.lg-host > button, html body #groups.lg-host > button{border-radius:999px!important;font:inherit!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:0 1px 2px rgba(0,0,0,.2)!important;color:var(--t-ink)!important;background:transparent!important;border:1px solid var(--t-glass-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px rgba(40,70,60,.12)!important;padding:10px 16px!important;font-size:18px!important;font-weight:600!important}
+html body #locs.lg-host > button.on, html body #locs.lg-host > button.lg-on, html body #groups.lg-host > button.on, html body #groups.lg-host > button.lg-on{border-radius:999px!important;text-shadow:none!important;color:var(--t-ink)!important;border:1.5px solid rgba(255,255,255,.9)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--t-on)!important;box-shadow:0 0 8px rgba(255,255,255,.5),inset 0 0 10px rgba(255,255,255,.22)!important;font-weight:600!important}
 </style>
 </head>
 <body>
@@ -593,13 +607,16 @@ function askChotDebt(id){ const o = S.orders.find(x => x.id === id); if (!o) ret
 /* ===== Tùy chỉnh giao diện: màu, độ trong suốt, độ mờ ===== */
 const THEME_KEY = 'nguyen-pos-theme';
 const FX_KEY = 'nguyen-pos-fx';
-const TH_DEFAULT = {glassColor:'#ffffff',glassAlpha:50,glassBlur:6,edgeColor:'#ffffff',headerColor:'#ffffff',headerAlpha:40,headerBlur:10,tabColor:'#ffffff',tabAlpha:50,btnColor:'',fnColor:'',fnAlpha:60};
+const TH_DEFAULT = {glassColor:'#ffffff',glassAlpha:50,glassBlur:6,edgeColor:'#ffffff',headerColor:'#ffffff',headerAlpha:40,headerBlur:10,tabColor:'#ffffff',tabAlpha:50,btnColor:'',fnColor:'',fnAlpha:60,locColor:'',locAlpha:60,locBorder:-1,grpBorder:-1,locGlassT:0,grpGlassT:0};
 let TH = Object.assign({}, TH_DEFAULT, JSON.parse(localStorage.getItem(THEME_KEY) || '{}'));
 function hexA(hex, a){ const h = (hex || '#ffffff').replace('#',''); const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16); return 'rgba(' + r + ',' + g + ',' + b + ',' + (a/100) + ')'; }
 function applyTheme(){ let st = document.getElementById('ustyle'); if (!st) { st = document.createElement('style'); st.id = 'ustyle'; document.head.appendChild(st); } let css = '.card,.stat,.item{background:' + hexA(TH.glassColor, TH.glassAlpha) + '!important;backdrop-filter:blur(' + TH.glassBlur + 'px)!important;-webkit-backdrop-filter:blur(' + TH.glassBlur + 'px)!important;border-color:' + hexA(TH.edgeColor, 70) + '!important}'; css += 'header{background:' + hexA(TH.headerColor, TH.headerAlpha) + '!important;backdrop-filter:blur(' + TH.headerBlur + 'px)!important;-webkit-backdrop-filter:blur(' + TH.headerBlur + 'px)!important}'; css += 'nav button{background:' + hexA(TH.tabColor, TH.tabAlpha) + '!important}'; if (TH.btnColor) css += '.btn{background:' + TH.btnColor + '!important}'; st.textContent = css; applyFnStyle(); }
 function setTh(k, v){ TH[k] = (k.endsWith('Alpha') || k.endsWith('Blur')) ? Number(v) : v; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); }
-function applyFnStyle(){ let st = document.getElementById('fnstyle'); if (!st) { st = document.createElement('style'); st.id = 'fnstyle'; document.head.appendChild(st); } st.textContent = TH.fnColor ? 'html body nav button:not(.on){background:' + hexA(TH.fnColor, TH.fnAlpha) + '!important}' : ''; }
+function applyFnStyle(){ let st = document.getElementById('fnstyle'); if (!st) { st = document.createElement('style'); st.id = 'fnstyle'; document.head.appendChild(st); } st.textContent = (TH.fnColor ? 'html body nav button:not(.on){background:' + hexA(TH.fnColor, TH.fnAlpha) + '!important}' : '') + (TH.locColor ? 'html body #locs.lg-host > button:not(.on):not(.lg-on){background:' + hexA(TH.locColor, TH.locAlpha) + '!important}' : '') + (TH.locBorder >= 0 ? 'html body #locs.lg-host > button, html body #locs.lg-host > button.on, html body #locs.lg-host > button.lg-on{border-width:' + TH.locBorder + 'px!important;' + (TH.locBorder === 0 ? 'box-shadow:none!important;' : '') + '}' : '') + (TH.grpBorder >= 0 ? 'html body #groups.lg-host > button, html body #groups.lg-host > button.on, html body #groups.lg-host > button.lg-on{border-width:' + TH.grpBorder + 'px!important;' + (TH.grpBorder === 0 ? 'box-shadow:none!important;' : '') + '}' : '') + (TH.locGlassT > 0 ? 'html body #locs > .lg-thumb{opacity:' + (1 - TH.locGlassT / 100).toFixed(2) + '!important}' : '') + (TH.grpGlassT > 0 ? 'html body #groups > .lg-thumb{opacity:' + (1 - TH.grpGlassT / 100).toFixed(2) + '!important}' : ''); }
 function clearFnColor(){ TH.fnColor = ''; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã trả nền nút chức năng về mặc định.'); }
+function setBorderPx(k, v){ TH[k] = Number(v); localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyFnStyle(); }
+function resetLocGroup(){ TH.locColor = ''; TH.locAlpha = 60; TH.locBorder = -1; TH.grpBorder = -1; TH.locGlassT = 0; TH.grpGlassT = 0; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã đặt lại tab Mang đi và nhóm món.'); }
+function setGlassT(k, v){ TH[k] = Number(v); localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyFnStyle(); }
 function resetTheme(){ TH = Object.assign({}, TH_DEFAULT); localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã khôi phục màu và độ mờ mặc định.'); }
 function clearBtnColor(){ TH.btnColor = ''; localStorage.setItem(THEME_KEY, JSON.stringify(TH)); applyTheme(); viewBackup(); toast('Đã trả màu nút về mặc định.'); }
 
@@ -633,6 +650,7 @@ function tuneHTML(){ const sel = (opts, cur, key) => '<select onchange="setFx(\'
   return '<div class="card section"><p class="sec-title">Khối kính</p>' + tuneRow('Màu nền', colorCtl('glassColor', TH.glassColor)) + tuneRow('Độ trong suốt (%)', rangeCtl('glassAlpha', 0, 100, TH.glassAlpha)) + tuneRow('Độ mờ (px)', rangeCtl('glassBlur', 0, 20, TH.glassBlur)) + tuneRow('Màu viền', colorCtl('edgeColor', TH.edgeColor)) + '</div>' +
     '<div class="card section"><p class="sec-title">Thanh tiêu đề và tab</p>' + tuneRow('Màu nền tiêu đề', colorCtl('headerColor', TH.headerColor)) + tuneRow('Trong suốt tiêu đề (%)', rangeCtl('headerAlpha', 0, 100, TH.headerAlpha)) + tuneRow('Mờ tiêu đề (px)', rangeCtl('headerBlur', 0, 20, TH.headerBlur)) + tuneRow('Màu nền tab', colorCtl('tabColor', TH.tabColor)) + tuneRow('Trong suốt tab (%)', rangeCtl('tabAlpha', 0, 100, TH.tabAlpha)) + '</div>' +
     '<div class="card section"><p class="sec-title">Nền nút chức năng</p>' + tuneRow('Màu nền nút', colorCtl('fnColor', TH.fnColor || '#ffffff')) + tuneRow('Trong suốt nút (%)', rangeCtl('fnAlpha', 0, 100, TH.fnAlpha)) + '<div class="row" style="margin-top:6px"><button class="btn ghost" onclick="clearFnColor()">Trả nền nút về mặc định</button></div></div>' +
+    '<div class="card section"><p class="sec-title">Tab Mang đi và nhóm món</p>' + tuneRow('Màu nền nút Mang đi', colorCtl('locColor', TH.locColor || '#ffffff')) + tuneRow('Trong suốt nền nút Mang đi (%)', rangeCtl('locAlpha', 0, 100, TH.locAlpha)) + tuneRow('Viền nút Mang đi (px, 0 = bỏ)', '<input type="range" min="0" max="4" step="1" value="' + (TH.locBorder >= 0 ? TH.locBorder : 1) + '" oninput="setBorderPx(&quot;locBorder&quot;,this.value)">') + tuneRow('Viền nút nhóm món (px, 0 = bỏ)', '<input type="range" min="0" max="4" step="1" value="' + (TH.grpBorder >= 0 ? TH.grpBorder : 1) + '" oninput="setBorderPx(&quot;grpBorder&quot;,this.value)">') + tuneRow('Trong suốt viên kính Mang đi (%)', '<input type="range" min="0" max="90" step="5" value="' + TH.locGlassT + '" oninput="setGlassT(&quot;locGlassT&quot;,this.value)">') + tuneRow('Trong suốt viên kính nhóm món (%)', '<input type="range" min="0" max="90" step="5" value="' + TH.grpGlassT + '" oninput="setGlassT(&quot;grpGlassT&quot;,this.value)">') + '<div class="row" style="margin-top:6px"><button class="btn ghost" onclick="resetLocGroup()">Đặt lại tất cả mục Mang đi và nhóm món</button></div></div>' +
     '<div class="card section"><p class="sec-title">Nút bấm</p>' + tuneRow('Màu nút chính', colorCtl('btnColor', TH.btnColor || '#2f7a4a')) + '<div class="row" style="margin-top:6px"><button class="btn ghost" onclick="clearBtnColor()">Trả màu nút về mặc định</button><button class="btn ghost" onclick="resetTheme()">Khôi phục mặc định khối và tab</button></div></div>' +
     '<div class="card section"><p class="sec-title">Hiệu ứng khi thanh toán thành công</p>' + tuneRow('Kiểu hiệu ứng', sel([['fireworks','Pháo hoa'],['sparkle','Sao lấp lánh'],['confetti','Giấy màu rơi'],['snow','Tuyết rơi'],['bubble','Bong bóng'],['none','Không có']], FX.type, 'type')) + tuneRow('Kích thước', sel([['small','Nhỏ'],['medium','Vừa'],['large','Lớn']], FX.size, 'size')) + tuneRow('Thời gian (giây)', fxRange(FX.duration)) + '<div class="row" style="margin-top:8px"><button class="btn" onclick="runFx()">Xem thử hiệu ứng</button></div></div>';
 }
@@ -1044,13 +1062,26 @@ function allPayments(){
   function thumb(c){ return c.querySelector(':scope > .lg-thumb'); }
   function geo(b){ return { x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }; }
   function paint(th, g, scale, anim){
-    th.style.transition = anim ? '' : 'none';
-    th.style.boxSizing = 'border-box';
-    th.style.width = g.w + 'px'; th.style.height = g.h + 'px';
+    const tr = anim ? '' : 'none';
+    if (th.__tr !== tr) { th.style.transition = tr; th.__tr = tr; }
+    const sz = g.w + 'x' + g.h;
+    if (th.__sz !== sz) { th.style.boxSizing = 'border-box'; th.style.width = g.w + 'px'; th.style.height = g.h + 'px'; th.__sz = sz; }
     th.style.transform = 'translate3d(' + g.x + 'px,' + g.y + 'px,0) scale(' + scale + ')';
   }
   function mark(c, b){ items(c).forEach(x => x.classList.toggle('lg-on', x === b)); }
   function rowOf(c, b){ return items(c).filter(x => Math.abs(x.offsetTop - b.offsetTop) < 3); }
+  function buildGeo(row){
+    const items = row.map(b => ({ b: b, L: b.offsetLeft, R: b.offsetLeft + b.offsetWidth }));
+    return { items: items, w: row[0].offsetWidth, h: row[0].offsetHeight, lo: items[0].L, hi: items[items.length - 1].R };
+  }
+  function pickCached(items, lx){
+    let best = null;
+    for (const it of items) if (lx >= it.L && lx <= it.R) best = it.b;
+    if (best) return best;
+    let bd = Infinity;
+    for (const it of items) { const d = lx < it.L ? it.L - lx : lx > it.R ? lx - it.R : 0; if (d < bd) { bd = d; best = it.b; } }
+    return best;
+  }
   function pickInRow(row, lx){
     let best = null;
     row.forEach(b => { if (lx >= b.offsetLeft && lx <= b.offsetLeft + b.offsetWidth) best = b; });
@@ -1073,12 +1104,11 @@ function allPayments(){
     function frame(){
       raf = 0; if (!s || !s.moved || !lastE) return;
       const th = thumb(c); if (!th || !s.row.length) return;
-      const w = s.row[0].offsetWidth;
-      const last = s.row[s.row.length - 1];
-      const lo = s.row[0].offsetLeft, hi = Math.max(lo, last.offsetLeft + last.offsetWidth - w);
-      let x = localX(lastE) - w / 2; x = Math.max(lo, Math.min(x, hi));
-      paint(th, { x: x, y: s.rowTop, w: w, h: s.row[0].offsetHeight }, 1, false);
-      const pick = pickInRow(s.row, x + w / 2);
+      const G = s.geo, w = G.w;
+      const lo = G.lo, hi = Math.max(lo, G.hi - w);
+      let x = (lastE.clientX - s.cr.left) / s.k - (c.clientLeft || 0) - w / 2; x = Math.max(lo, Math.min(x, hi));
+      paint(th, { x: x, y: s.rowTop, w: w, h: G.h }, 1, false);
+      const pick = pickCached(G.items, x + w / 2);
       if (pick && pick !== s.cur) { s.cur = pick; mark(c, pick); }
     }
     c.addEventListener('pointerdown', e => {
@@ -1086,12 +1116,13 @@ function allPayments(){
       const start = hitBtn(e) || currentOn(c);
       if (!start) return;
       s = { x0: e.clientX, y0: e.clientY, moved: false, cur: start, row: rowOf(c, start), rowTop: start.offsetTop };
+      s.geo = buildGeo(s.row); s.cr = c.getBoundingClientRect(); s.k = (s.cr.width / (c.offsetWidth || 1)) || 1;
       try { c.setPointerCapture(e.pointerId); } catch(err) {}
     });
     c.addEventListener('pointermove', e => {
       if (!s) return;
       if (!s.moved) { if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < THRESH) return; s.moved = true; c.classList.add('lg-dragging'); }
-      lastE = e; if (!raf) raf = requestAnimationFrame(frame);
+      lastE = e; if (raf) { cancelAnimationFrame(raf); raf = 0; } frame();
     });
     function end(e){
       if (!s) return; const st = s; s = null;
@@ -1272,7 +1303,7 @@ viewBackup = function(){
 (function(){
   const KEY = 'nguyen-pos-logo-light';
   const isOn = () => localStorage.getItem(KEY) !== '0';
-  let glow = null, img = null, ro = null;
+  let glow = null, img = null, ro = null, roImg = null;
   function sync(){
     if (!img || !glow) return;
     const pad = 22, r = parseFloat(getComputedStyle(img).borderRadius) || 24;
@@ -1319,7 +1350,7 @@ viewBackup = function(){
     if (!img.dataset.lb) {
       img.dataset.lb = '1'; img.classList.add('lb-logo');
       img.addEventListener('click', toggle);
-      if (window.ResizeObserver) { ro = ro || new ResizeObserver(sync); ro.observe(img); }
+      if (window.ResizeObserver) { ro = ro || new ResizeObserver(sync); if (roImg) ro.unobserve(roImg); ro.observe(img); roImg = img; }
     }
     { const hd0 = document.querySelector('header'); if (hd0 && !hd0.classList.contains('hdr-compact')) hd0.classList.toggle('hdr-lit', isOn()); }
     sync(); paint(false);
@@ -1457,7 +1488,7 @@ function drawLogo(im, W, H, fit){
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(src, dx, dy, dw, dh);
   if (s > 1) sharpenCanvas(g, W, H, 0.6);
-  return c.toDataURL('image/png');
+  return fit === 'contain' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92);
 }
 function renderLogo(){
   const el = document.querySelector('header .brand-row img');
@@ -1475,7 +1506,7 @@ function renderLogo(){
   const im = new Image();
   im.onload = () => {
     const url = drawLogo(im, W, H, fit); if (!url) return;
-    logoCache.set(key, url); if (logoCache.size > 8) logoCache.delete(logoCache.keys().next().value);
+    logoCache.set(key, url); if (logoCache.size > 4) logoCache.delete(logoCache.keys().next().value);
     const cur = document.querySelector('header .brand-row img'); if (cur) put(cur, url);
     setTimeout(prewarmLogo, 30);
   };
@@ -1493,7 +1524,7 @@ function prewarmLogo(){
       const key = logoKey(W, H, fit, src);
       if (logoCache.has(key)) return;
       const im = new Image();
-      im.onload = () => { const url = drawLogo(im, W, H, fit); if (url) { logoCache.set(key, url); if (logoCache.size > 8) logoCache.delete(logoCache.keys().next().value); } };
+      im.onload = () => { const url = drawLogo(im, W, H, fit); if (url) { logoCache.set(key, url); if (logoCache.size > 4) logoCache.delete(logoCache.keys().next().value); } };
       im.src = src;
     });
 }
